@@ -31,10 +31,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="nhentai.net" />
+                    android:host="nhentai.net"
+                    android:pathPrefix="/g/" />
                 <data
                     android:scheme="http"
-                    android:host="nhentai.net" />
+                    android:host="nhentai.net"
+                    android:pathPrefix="/g/" />
             </intent-filter>
 
             <intent-filter>
