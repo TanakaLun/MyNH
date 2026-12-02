@@ -516,33 +516,6 @@ fun SettingsScreen(
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallTitle(text = stringResource(R.string.language_preference))
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp)
-                    ) {
-                        AppDropdownPreference(
-                            title = stringResource(R.string.language_filter),
-                            items = languageLabels.values.toList(),
-                            backdrop = backdrop,
-                            selectedIndex = languageLabels.values.toList().indexOf(languageLabels[languageFilter] ?: "All"),
-                            onSelectedIndexChange = { index ->
-                                val selected = languageLabels.values.toList()[index]
-                                val key = languageLabels.entries.find { it.value == selected }?.key ?: ""
-                                viewModel.setLanguageFilter(key)
-                            }
-                        )
-                        SwitchPreference(
-                            checked = languageFilterEnabled,
-                            onCheckedChange = { viewModel.setLanguageFilterEnabled(it) },
-                            title = stringResource(R.string.sync_language_to_search)
-                        )
-                    }
-                }
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmallTitle(text = stringResource(R.string.account))
                     Card(
                         modifier = Modifier
@@ -570,6 +543,33 @@ fun SettingsScreen(
                             },
                             startAction = avatarAction,
                             onClick = onAccountClick
+                        )
+                    }
+                }
+            }
+            
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallTitle(text = stringResource(R.string.language_preference))
+                    Card(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp)
+                    ) {
+                        AppDropdownPreference(
+                            title = stringResource(R.string.language_filter),
+                            items = languageLabels.values.toList(),
+                            backdrop = backdrop,
+                            selectedIndex = languageLabels.values.toList().indexOf(languageLabels[languageFilter] ?: "All"),
+                            onSelectedIndexChange = { index ->
+                                val selected = languageLabels.values.toList()[index]
+                                val key = languageLabels.entries.find { it.value == selected }?.key ?: ""
+                                viewModel.setLanguageFilter(key)
+                            }
+                        )
+                        SwitchPreference(
+                            checked = languageFilterEnabled,
+                            onCheckedChange = { viewModel.setLanguageFilterEnabled(it) },
+                            title = stringResource(R.string.sync_language_to_search)
                         )
                     }
                 }
@@ -624,30 +624,7 @@ fun SettingsScreen(
                     }
                 }
             }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallTitle(text = stringResource(R.string.reading))
-                    Card(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp)
-                    ) {
-                        val animations = PageAnimation.entries
-                        AppDropdownPreference(
-                            title = stringResource(R.string.reader_page_animation),
-                            items = animations.map { animation -> stringResource(readerAnimationLabelRes(animation)) },
-                            backdrop = backdrop,
-                            selectedIndex = animations
-                                .indexOf(PageAnimation.fromName(readerPageAnimation))
-                                .coerceAtLeast(0),
-                            onSelectedIndexChange = { index ->
-                                viewModel.setReaderPageAnimation(animations[index].name)
-                            }
-                        )
-                    }
-                }
-            }
-
+            
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmallTitle(text = stringResource(R.string.downloads))
@@ -793,6 +770,17 @@ fun SettingsScreen(
                             selectedIndex = currentAnimIndex,
                             onSelectedIndexChange = { index ->
                                 viewModel.setBackAnimStyle(animValues[index])
+                            }
+                        )
+                        AppDropdownPreference(
+                            title = stringResource(R.string.reader_page_animation),
+                            items = animations.map { animation -> stringResource(readerAnimationLabelRes(animation)) },
+                            backdrop = backdrop,
+                            selectedIndex = animations
+                                .indexOf(PageAnimation.fromName(readerPageAnimation))
+                                .coerceAtLeast(0),
+                            onSelectedIndexChange = { index ->
+                                viewModel.setReaderPageAnimation(animations[index].name)
                             }
                         )
                     }
