@@ -93,7 +93,7 @@ fun AppBottomSheet(
             onDismissFinished = onDismissFinished,
             startAction = startAction,
             endAction = endAction,
-            content = content,
+            content = { _ -> content() },
         )
     } else {
         OverlayBottomSheet(
