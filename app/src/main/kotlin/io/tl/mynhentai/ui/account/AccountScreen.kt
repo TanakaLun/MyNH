@@ -50,6 +50,7 @@ import io.tl.mynhentai.data.model.AccountProfile
 import io.tl.mynhentai.data.repository.SyncPhase
 import io.tl.mynhentai.data.repository.SyncProgress
 import io.tl.mynhentai.ui.components.AppTopBar
+import io.tl.mynhentai.ui.components.AppSnackbarHost
 import io.tl.mynhentai.ui.components.AppDialog
 import io.tl.mynhentai.ui.components.AppDialogButton
 import io.tl.mynhentai.ui.components.AppIconButton
@@ -67,7 +68,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -296,7 +296,7 @@ fun AccountScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
-        snackbarHost = { SnackbarHost(state = snackbarHostState) },
+        snackbarHost = { AppSnackbarHost(state = snackbarHostState) },
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.account),

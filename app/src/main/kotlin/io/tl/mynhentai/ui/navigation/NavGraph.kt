@@ -22,11 +22,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigationevent.NavigationEventInfo
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.local.SettingsHelper
 import io.tl.mynhentai.ui.components.AppNavigationBar
+import io.tl.mynhentai.ui.components.DownloadOverlayRoot
 import io.tl.mynhentai.ui.components.NavbarItem
 import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import io.tl.mynhentai.ui.detail.DetailScreen
@@ -137,6 +140,9 @@ fun MainNavGraph(
 ) {
     val backStack = rememberNavBackStack<AppRoute>(AppRoute.Main)
     val navigator = remember { Navigator(backStack) }
+    var mainBottomBarHeightPx by remember { mutableIntStateOf(0) }
+    val mainBottomClearance = with(LocalDensity.current) { mainBottomBarHeightPx.toDp() }
+    val overlayBottomClearance = if (navigator.current() == AppRoute.Main) mainBottomClearance else 0.dp
 
     val settings: SettingsHelper = koinInject()
     val backAnimStyle by settings.backAnimStyleFlow.collectAsState()
@@ -180,6 +186,7 @@ fun MainNavGraph(
         else -> NavTransitions.MiuixDefault
     }
 
+    DownloadOverlayRoot(bottomClearance = overlayBottomClearance) {
     NavDisplay(
         backStack = backStack,
         onBack = { navigator.pop() },
@@ -188,7 +195,10 @@ fun MainNavGraph(
         modifier = Modifier.fillMaxSize()
     ) {
         entry<AppRoute.Main> {
-            MainTabs(navigator = navigator)
+            MainTabs(
+                navigator = navigator,
+                onBottomBarHeightChanged = { mainBottomBarHeightPx = it },
+            )
         }
         entry<AppRoute.Search>(swipeDismiss = swipeDismiss) { route ->
             SearchScreen(
@@ -226,6 +236,7 @@ fun MainNavGraph(
             )
         }
     }
+    }
 }
 
 @Composable
@@ -251,7 +262,7 @@ private fun MainScreenBackHandler(
 }
 
 @Composable
-private fun MainTabs(navigator: Navigator) {
+private fun MainTabs(navigator: Navigator, onBottomBarHeightChanged: (Int) -> Unit) {
     val settings: SettingsHelper = koinInject()
     val useFloatingNavbar by settings.useFloatingNavbarFlow.collectAsState()
     val floatingNavbarPosition by settings.floatingNavbarPositionFlow.collectAsState()
@@ -285,6 +296,7 @@ private fun MainTabs(navigator: Navigator) {
                 backdrop = backdrop,
                 useFloating = useFloatingNavbar,
                 floatingPosition = floatingNavbarPosition,
+                modifier = Modifier.onSizeChanged { onBottomBarHeightChanged(it.height) },
             )
         }
     ) { innerPadding ->

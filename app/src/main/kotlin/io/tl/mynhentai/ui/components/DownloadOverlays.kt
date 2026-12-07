@@ -21,13 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.local.DownloadError
 import io.tl.mynhentai.data.local.DownloadKind
 import io.tl.mynhentai.data.local.DownloadStateHolder
 import io.tl.mynhentai.data.local.DownloadStatus
 import org.koin.compose.koinInject
-import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -38,12 +38,13 @@ import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
  * reports finished tasks while the app is in the foreground. Wraps the whole navigation graph.
  */
 @Composable
-fun DownloadOverlayRoot(content: @Composable () -> Unit) {
+fun DownloadOverlayRoot(bottomClearance: Dp = 0.dp, content: @Composable () -> Unit) {
     val holder: DownloadStateHolder = koinInject()
     val context = LocalContext.current.applicationContext
     val snackbarHostState = remember { SnackbarHostState() }
     val tasks by holder.tasks.collectAsState()
     var showQueue by remember { mutableStateOf(false) }
+    val overlayBottomClearance = appBottomClearance(bottomClearance)
 
     LaunchedEffect(holder) {
         holder.completions.collect { event ->
@@ -65,15 +66,15 @@ fun DownloadOverlayRoot(content: @Composable () -> Unit) {
             AppDialogButton(
                 text = stringResource(R.string.download_queue_count, tasks.size),
                 onClick = { showQueue = true },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 96.dp),
+                modifier = Modifier.align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = overlayBottomClearance + 12.dp),
             )
         }
         MiuixPopupHost()
-        SnackbarHost(
+        AppSnackbarHost(
             state = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 84.dp),
+            bottomClearance = bottomClearance,
+            modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
     DownloadRetryDialog(holder = holder, onRetry = { DownloadService.retry(context, it.taskId) })

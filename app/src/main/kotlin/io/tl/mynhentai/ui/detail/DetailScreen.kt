@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,6 +53,7 @@ import io.tl.mynhentai.R
 import io.tl.mynhentai.data.model.MangaSummary
 import io.tl.mynhentai.data.model.Tag
 import io.tl.mynhentai.ui.components.AppTopBar
+import io.tl.mynhentai.ui.components.AppSnackbarHost
 import io.tl.mynhentai.ui.components.DownloadDialog
 import io.tl.mynhentai.ui.components.NetworkErrorDialog
 import io.tl.mynhentai.ui.components.TagChip
@@ -67,7 +72,6 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -107,9 +111,13 @@ fun DetailScreen(
 
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberSurfaceBackdrop()
+    val scaffoldInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
     Scaffold(
-        snackbarHost = { SnackbarHost(state = snackbarHostState) },
+        contentWindowInsets = scaffoldInsets,
+        snackbarHost = {
+            AppSnackbarHost(state = snackbarHostState, scaffoldInsets = scaffoldInsets)
+        },
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.detail),

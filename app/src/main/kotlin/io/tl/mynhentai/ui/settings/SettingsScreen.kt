@@ -55,6 +55,7 @@ import io.tl.mynhentai.ui.components.AppDialog
 import io.tl.mynhentai.ui.components.AppDialogButton
 import io.tl.mynhentai.ui.components.AppDropdownPreference
 import io.tl.mynhentai.ui.components.AppTopBar
+import io.tl.mynhentai.ui.components.AppSnackbarHost
 import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -67,7 +68,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -480,9 +480,9 @@ fun SettingsScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
         snackbarHost = {
-            SnackbarHost(
+            AppSnackbarHost(
                 state = snackbarHostState,
-                modifier = Modifier.padding(bottom = bottomNavPadding)
+                bottomClearance = bottomNavPadding,
             )
         },
         topBar = {

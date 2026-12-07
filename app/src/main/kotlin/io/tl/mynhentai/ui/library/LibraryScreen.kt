@@ -14,8 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.rememberOverscrollEffect
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,26 +23,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.model.MangaSummary
 import io.tl.mynhentai.ui.components.AppTopBar
+import io.tl.mynhentai.ui.components.AppTabRow
+import io.tl.mynhentai.ui.components.AppSnackbarHost
 import io.tl.mynhentai.ui.components.MangaListItem
 import io.tl.mynhentai.ui.components.SelectionToolbar
 import io.tl.mynhentai.ui.components.AppIconButton
 import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -69,6 +66,8 @@ fun LibraryScreen(
     val randomGallery by viewModel.randomGallery.collectAsState()
     val listState = rememberLazyListState()
     val context = LocalContext.current
+    val density = LocalDensity.current
+    var selectionToolbarHeight by remember { mutableStateOf(0.dp) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     var selectionMode by remember { mutableStateOf(false) }
@@ -96,7 +95,13 @@ fun LibraryScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
-        snackbarHost = { SnackbarHost(state = snackbarHostState) },
+        snackbarHost = {
+            AppSnackbarHost(
+                state = snackbarHostState,
+                bottomClearance = bottomNavPadding,
+                scaffoldBottomClearance = selectionToolbarHeight,
+            )
+        },
         topBar = {
             AppTopBar(
                 title = if (selectionMode) "Selected ${selectedIds.size}"
@@ -116,55 +121,54 @@ fun LibraryScreen(
                             contentDescription = stringResource(R.string.account_random_favorite)
                         )
                     }
+                },
+                bottomContent = {
+                    AppTabRow(
+                        tabs = listOf(stringResource(R.string.favorites), stringResource(R.string.offline_downloaded)),
+                        selectedTabIndex = if (downloadedTab) 1 else 0,
+                        onTabSelected = { index ->
+                            downloadedTab = index == 1
+                            selectionMode = false
+                            selectedIds = emptySet()
+                        },
+                        backdrop = backdrop,
+                        scrollBehavior = topAppBarScrollBehavior,
+                        modifier = Modifier.padding(horizontal = 16.dp).padding(top = 6.dp, bottom = 12.dp),
+                    )
                 }
             )
         },
         floatingToolbar = {
-            SelectionToolbar(
-                visible = selectionMode,
-                selectedCount = selectedIds.size,
-                onConfirm = {
-                    viewModel.removeFavoritesByIds(selectedIds.toList())
-                    selectionMode = false
-                    selectedIds = emptySet()
-                },
-                onCancel = {
-                    selectionMode = false
-                    selectedIds = emptySet()
-                },
-                bottomPadding = bottomNavPadding
-            )
+            Box(Modifier.onSizeChanged { selectionToolbarHeight = with(density) { it.height.toDp() } }) {
+                SelectionToolbar(
+                    visible = selectionMode,
+                    selectedCount = selectedIds.size,
+                    onConfirm = {
+                        viewModel.removeFavoritesByIds(selectedIds.toList())
+                        selectionMode = false
+                        selectedIds = emptySet()
+                    },
+                    onCancel = {
+                        selectionMode = false
+                        selectedIds = emptySet()
+                    },
+                    bottomPadding = bottomNavPadding
+                )
+            }
         }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
+                .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                 .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                listOf(R.string.favorites, R.string.offline_downloaded).forEachIndexed { index, label ->
-                    val selected = downloadedTab == (index == 1)
-                    Text(
-                        text = stringResource(label),
-                        color = if (selected) MiuixTheme.colorScheme.primary
-                            else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier
-                            .selectable(selected = selected, role = Role.Tab, onClick = {
-                                downloadedTab = index == 1
-                                selectionMode = false
-                                selectedIds = emptySet()
-                            })
-                            .padding(vertical = 12.dp)
-                    )
-                }
-            }
             if (downloadedTab) {
                 if (downloaded.isEmpty()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Text(
                             text = stringResource(R.string.offline_empty),
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -174,7 +178,7 @@ fun LibraryScreen(
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
-                            start = 12.dp, end = 12.dp, top = 8.dp,
+                            start = 12.dp, end = 12.dp, top = innerPadding.calculateTopPadding() + 8.dp,
                             bottom = innerPadding.calculateBottomPadding() + bottomNavPadding + 8.dp
                         ),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -220,7 +224,7 @@ fun LibraryScreen(
             } else {
             if (favorites.isEmpty()) {
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -235,10 +239,9 @@ fun LibraryScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .overscroll(rememberOverscrollEffect())
-                        .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                         .scrollEndHaptic(),
                     contentPadding = PaddingValues(
-                        top = 8.dp,
+                        top = innerPadding.calculateTopPadding() + 8.dp,
                         start = 12.dp,
                         end = 12.dp,
                         bottom = innerPadding.calculateBottomPadding() + bottomNavPadding + 8.dp

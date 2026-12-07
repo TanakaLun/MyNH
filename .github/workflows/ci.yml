@@ -56,7 +56,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest \
-            --tests '*Offline*Test' --tests '*AccountRepositoryTest' --tests '*Download*Test' \
+            --tests '*Offline*Test' --tests '*AccountRepositoryTest' --tests '*Download*Test' --tests '*Snackbar*Test' \
             :app:assembleDebug :app:assembleRelease --console=plain
 
       - name: Verify APK version codes

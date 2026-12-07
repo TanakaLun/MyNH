@@ -8,12 +8,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import io.tl.mynhentai.data.local.PowerSaveModeTracker
 import io.tl.mynhentai.data.local.SettingsHelper
 import io.tl.mynhentai.ui.navigation.Routes
@@ -22,12 +25,15 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.ClockOutline
 import top.yukonga.miuix.kmp.icon.glass.FavoriteOutline
@@ -120,6 +126,42 @@ fun AppTopBar(
             navigationIcon = navigationIcon,
             actions = actions,
             bottomContent = bottomContent,
+        )
+    }
+}
+
+/** Tabs hosted in [AppTopBar], outside the recorded page backdrop. */
+@Composable
+fun AppTabRow(
+    tabs: List<String>,
+    selectedTabIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    backdrop: LayerBackdrop?,
+    scrollBehavior: ScrollBehavior?,
+    modifier: Modifier = Modifier,
+) {
+    if (LocalSurfaceEffect.current == SurfaceEffect.GLASS) {
+        val contentScrolled by remember(scrollBehavior) {
+            derivedStateOf {
+                scrollBehavior?.state?.let { it.contentOffset < -1f || it.overscrollOffset < -1f } ?: true
+            }
+        }
+        GlassTabRow(
+            tabs = tabs,
+            selectedIndex = selectedTabIndex,
+            onSelect = onTabSelected,
+            backdrop = backdrop,
+            modifier = modifier.fillMaxWidth(),
+            surfaceAlpha = if (contentScrolled) 1f else 0f,
+        )
+    } else {
+        TabRow(
+            tabs = tabs,
+            selectedTabIndex = selectedTabIndex,
+            onTabSelected = onTabSelected,
+            modifier = modifier,
+            maxWidth = Dp.Infinity,
+            colors = TabRowDefaults.tabRowColors(backgroundColor = Color.Transparent),
         )
     }
 }
