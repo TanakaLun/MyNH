@@ -23,7 +23,6 @@ import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -66,7 +65,9 @@ class MangaRepositoryOfflineTest {
                 coEvery { dao.getReadProgress(123) } returns ReadProgressEntity(123, saved)
                 val reader = ReaderViewModel(repository, cdn, mockk<UsageTracker>(relaxed = true))
                 reader.load(123)
-                val state = reader.uiState.filterIsInstance<ReaderUiState.Success>().first()
+                val loaded = reader.uiState.first { it !is ReaderUiState.Loading }
+                assertTrue("Expected offline reader success, got $loaded", loaded is ReaderUiState.Success)
+                val state = loaded as ReaderUiState.Success
                 assertEquals(expected, state.initialPage)
                 assertEquals(original.pages.map { store.pageFile(123, it.number, it.path).toURI().toString() },
                     state.pages.map { it.path })

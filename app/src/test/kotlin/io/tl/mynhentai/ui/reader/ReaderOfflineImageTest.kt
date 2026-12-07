@@ -24,6 +24,7 @@ class ReaderOfflineImageTest {
 
     @Test fun streamsRemoteImage() {
         MockWebServer().use { server ->
+            server.start()
             server.enqueue(MockResponse.Builder().body("image content").build())
             assertEquals("image content", openReaderImage(server.url("/page.webp").toString(), client).use { it.reader().readText() })
         }
@@ -31,6 +32,7 @@ class ReaderOfflineImageTest {
 
     @Test fun rejectsHttpErrorInsteadOfSavingItsBody() {
         MockWebServer().use { server ->
+            server.start()
             server.enqueue(MockResponse.Builder().code(404).body("not an image").build())
             assertThrows(IOException::class.java) {
                 openReaderImage(server.url("/missing.webp").toString(), client).close()
