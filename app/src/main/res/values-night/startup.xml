@@ -1,0 +1,5 @@
+<resources>
+    <color name="startup_background">#000000</color>
+    <color name="startup_foreground">#F2F2F2</color>
+    <bool name="startup_light_system_bars">false</bool>
+</resources>

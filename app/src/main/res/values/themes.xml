@@ -1,3 +1,15 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.MyNHentai" parent="android:Theme.Material.Light.NoActionBar" />
+<resources>
+    <style name="Theme.MyNHentai" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/startup_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/startup_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/startup_light_system_bars</item>
+    </style>
+
+    <style name="Theme.MyNHentai.Starting" parent="Theme.MyNHentai">
+        <item name="android:windowSplashScreenBackground">@color/startup_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_n</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
 </resources>
