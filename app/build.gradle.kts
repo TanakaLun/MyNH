@@ -71,7 +71,7 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
-    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/aboutLibraries/assets"))
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/aboutLibraries/assets").get().asFile)
 }
 
 // GitHub Actions exports the release dependency metadata before building either APK.
