@@ -8,6 +8,7 @@ import io.tl.mynhentai.data.api.MangaService
 import io.tl.mynhentai.data.local.MangaDao
 import io.tl.mynhentai.data.local.OfflineStore
 import io.tl.mynhentai.data.local.ReadProgressEntity
+import io.tl.mynhentai.data.local.SettingsHelper
 import io.tl.mynhentai.data.model.ApiResponse
 import io.tl.mynhentai.data.model.CdnResponse
 import io.tl.mynhentai.data.model.Cover
@@ -36,6 +37,9 @@ import org.junit.rules.TemporaryFolder
 class MangaRepositoryOfflineTest {
     @get:Rule val temporary = TemporaryFolder()
 
+    private fun cdn(service: MangaService) =
+        CdnRepository(service, mockk<SettingsHelper>(relaxed = true))
+
     private fun detail(id: Long) = MangaDetail(
         id = id,
         mediaId = "media$id",
@@ -58,7 +62,7 @@ class MangaRepositoryOfflineTest {
             store.prepare(original)
             original.pages.forEach { store.pageFile(123, it.number, it.path).writeText("cached page") }
             val service = FakeService { throw IOException("Offline") }
-            val cdn = CdnRepository(service)
+            val cdn = cdn(service)
             val dao = mockk<MangaDao>(relaxed = true)
             val repository = MangaRepository(service, cdn, dao, store)
             for ((saved, expected) in listOf(2 to 2, 99 to 3, -5 to 1)) {
@@ -88,7 +92,7 @@ class MangaRepositoryOfflineTest {
         val file = store.pageFile(123, 1, original.pages.single().path)
         file.writeText("downloaded")
         val service = FakeService { throw IOException("Offline") }
-        val repository = MangaRepository(service, CdnRepository(service), mockk<MangaDao>(), OfflineStore(root))
+        val repository = MangaRepository(service, cdn(service), mockk<MangaDao>(), OfflineStore(root))
 
         val saved = repository.getDetail(123)
         assertEquals("Gallery 123", saved.title.english)
@@ -103,7 +107,7 @@ class MangaRepositoryOfflineTest {
         val expected = detail(456)
         val service = FakeService { expected }
         val repository = MangaRepository(
-            service, CdnRepository(service), mockk<MangaDao>(), OfflineStore(temporary.newFolder())
+            service, cdn(service), mockk<MangaDao>(), OfflineStore(temporary.newFolder())
         )
         assertEquals(expected, repository.getDetail(456))
         assertEquals(listOf(456L), service.detailRequests)
@@ -111,7 +115,7 @@ class MangaRepositoryOfflineTest {
 
     @Test fun cdnResolversPreserveLocalAndAbsoluteNetworkUrls() = runBlocking {
         val service = FakeService { detail(it) }
-        val cdn = CdnRepository(service)
+        val cdn = cdn(service)
         val urls = listOf("file:///data/offline/123/1.webp", "https://cdn.example/1.png?token=1", "http://cdn.example/2.jpg")
         for (url in urls) {
             assertEquals(url, cdn.resolveImageUrl(url))
