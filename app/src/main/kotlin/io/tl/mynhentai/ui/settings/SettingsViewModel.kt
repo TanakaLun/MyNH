@@ -1,5 +1,6 @@
 package io.tl.mynhentai.ui.settings
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,12 +11,15 @@ import io.tl.mynhentai.data.local.SettingsHelper
 import io.tl.mynhentai.data.repository.MangaRepository
 import io.tl.mynhentai.data.repository.AccountRepository
 import io.tl.mynhentai.data.repository.UsageRepository
+import io.tl.mynhentai.ui.components.DownloadService
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SettingsViewModel(
     private val settings: SettingsHelper,
@@ -191,8 +195,7 @@ class SettingsViewModel(
 
     fun removeBlacklistedTag(tagId: Long) {
         viewModelScope.launch {
-            repository.removeBlacklistedTag(tagId)
-            accountRepository.onBlacklistRemoved(tagId)
+            accountRepository.removeBlacklistedTag(tagId)
         }
     }
 
@@ -207,14 +210,22 @@ class SettingsViewModel(
         _coilCacheSize.value = 0L
     }
 
-    fun clearOfflineCache() {
-        settings.clearOfflineCache()
-        _offlineCacheSize.value = 0L
+    fun clearOfflineCache(context: Context) {
+        viewModelScope.launch {
+            DownloadService.cancelCaches(context.applicationContext)
+            withContext(Dispatchers.IO) { settings.clearOfflineCache() }
+            _offlineCacheSize.value = 0L
+        }
     }
 
     fun refreshCacheSizes() {
-        _coilCacheSize.value = settings.coilCacheSize()
-        _offlineCacheSize.value = settings.offlineCacheSize()
+        viewModelScope.launch {
+            val sizes = withContext(Dispatchers.IO) {
+                settings.coilCacheSize() to settings.offlineCacheSize()
+            }
+            _coilCacheSize.value = sizes.first
+            _offlineCacheSize.value = sizes.second
+        }
     }
 
     private companion object {

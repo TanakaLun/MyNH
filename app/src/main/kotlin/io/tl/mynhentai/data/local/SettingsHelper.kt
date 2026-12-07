@@ -20,7 +20,7 @@ import kotlinx.serialization.json.long
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
-class SettingsHelper(private val appContext: Context) {
+class SettingsHelper(private val appContext: Context, private val offlineStore: OfflineStore) {
 
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
@@ -281,7 +281,7 @@ class SettingsHelper(private val appContext: Context) {
         get() = java.io.File(appContext.cacheDir, "coil_cache")
 
     val offlineCacheDir: java.io.File
-        get() = java.io.File(appContext.cacheDir, "offline")
+        get() = java.io.File(appContext.filesDir, "offline")
 
     private val searchHistoryFile: java.io.File
         get() = java.io.File(appContext.filesDir, "search_history.json")
@@ -331,11 +331,7 @@ class SettingsHelper(private val appContext: Context) {
         } else 0L
     }
 
-    fun offlineCacheSize(): Long {
-        return if (offlineCacheDir.exists()) {
-            offlineCacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-        } else 0L
-    }
+    fun offlineCacheSize(): Long = offlineStore.size()
 
     fun totalCacheSize(): Long = coilCacheSize() + offlineCacheSize()
 
@@ -344,7 +340,8 @@ class SettingsHelper(private val appContext: Context) {
     }
 
     fun clearOfflineCache() {
-        offlineCacheDir.deleteRecursively()
+        offlineStore.clear()
+        java.io.File(appContext.cacheDir, "offline").deleteRecursively()
     }
 
     fun clearAllCache() {

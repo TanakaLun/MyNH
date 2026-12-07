@@ -19,6 +19,9 @@ import io.tl.mynhentai.data.local.PowerSaveModeTracker
 import io.tl.mynhentai.data.local.SecretStore
 import io.tl.mynhentai.data.local.SettingsHelper
 import io.tl.mynhentai.data.local.DownloadStateHolder
+import io.tl.mynhentai.data.local.DownloadTaskStore
+import io.tl.mynhentai.data.local.OfflineStore
+import java.io.File
 import io.tl.mynhentai.data.repository.AccountRepository
 import io.tl.mynhentai.data.repository.MangaRepository
 import io.tl.mynhentai.data.repository.UsageRepository
@@ -173,23 +176,25 @@ val databaseModule = module {
 }
 
 val repositoryModule = module {
-    single { MangaRepository(get(), get(), get()) }
-    single { SettingsHelper(androidContext()) }
-    single { DownloadStateHolder() }
+    single { OfflineStore(File(androidContext().filesDir, "offline")) }
+    single { DownloadTaskStore(File(androidContext().filesDir, "download_tasks")) }
+    single { MangaRepository(get(), get(), get(), get()) }
+    single { SettingsHelper(androidContext(), get()) }
+    single { DownloadStateHolder(get()) }
     single { PowerSaveModeTracker(androidContext()) }
     single { UsageRepository(get(), get()) }
     single { UsageTracker(get(), get()) }
-    single { BackupHelper(androidContext(), get(), get(), get()) }
+    single { BackupHelper(androidContext(), get(), get(), get(), get()) }
     single { SecretStore(androidContext()) }
     single { AccountStore(get(), get()) }
-    single { AccountRepository(get(), get(), get(), get(), get()) }
+    single { AccountRepository(get(), get(), get(), get(), get(), get()) }
 }
 
 val viewModelModule = module {
     viewModel { HomeViewModel(get(), get()) }
     viewModel { SearchViewModel(get()) }
     viewModel { SearchResultsViewModel(get(), get(), get()) }
-    viewModel { DetailViewModel(get(), get(), get(), get(), get()) }
+    viewModel { DetailViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { ReaderViewModel(get(), get(), get()) }
     viewModel { LibraryViewModel(get(), get(), get()) }
     viewModel { HistoryViewModel(get()) }

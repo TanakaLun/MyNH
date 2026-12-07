@@ -9,6 +9,7 @@ import io.tl.mynhentai.data.api.CdnRepository
 import io.tl.mynhentai.data.local.AccountStore
 import io.tl.mynhentai.data.local.BlacklistedTagEntity
 import io.tl.mynhentai.data.local.FavoriteEntity
+import io.tl.mynhentai.data.local.OfflineStore
 import io.tl.mynhentai.data.model.MangaDetail
 import io.tl.mynhentai.data.model.MangaSummary
 import io.tl.mynhentai.data.model.Tag
@@ -19,6 +20,7 @@ import io.tl.mynhentai.ui.components.DownloadManager
 import io.tl.mynhentai.ui.components.DownloadService
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
 sealed interface DetailUiState {
@@ -49,6 +52,7 @@ class DetailViewModel(
     private val usageTracker: UsageTracker,
     private val accountRepository: AccountRepository,
     accountStore: AccountStore,
+    private val offlineStore: OfflineStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DetailUiState>(DetailUiState.Loading)
@@ -72,20 +76,8 @@ class DetailViewModel(
                 val detail = repository.getDetail(id)
                 var isFav = repository.isFavorite(id).first()
                 val serverFav = detail.isFavorited
-                if (serverFav != null &&
-                    serverFav != isFav &&
-                    accountRepository.shouldCalibrateFavorites()
-                ) {
-                    // Server state wins unless the user has an unsent change for this gallery.
-                    runCatching {
-                        if (accountRepository.hasPendingFavorite(id)) return@runCatching
-                        if (serverFav) {
-                            repository.addFavorite(detail.toFavoriteEntity())
-                        } else {
-                            repository.removeFavorite(id)
-                        }
-                        isFav = serverFav
-                    }
+                if (serverFav != null) {
+                    isFav = accountRepository.calibrateFavorite(detail.toFavoriteEntity(), serverFav) ?: isFav
                 }
                 _uiState.value = DetailUiState.Success(
                     detail = detail,
@@ -111,11 +103,9 @@ class DetailViewModel(
 
         viewModelScope.launch {
             if (currentState) {
-                repository.removeFavorite(detail.id)
-                accountRepository.onFavoriteRemoved(detail.id)
+                accountRepository.removeFavorite(detail.id)
             } else {
-                repository.addFavorite(detail.toFavoriteEntity())
-                accountRepository.onFavoriteAdded(detail.id)
+                accountRepository.addFavorite(detail.toFavoriteEntity())
             }
         }
     }
@@ -169,20 +159,18 @@ class DetailViewModel(
 
     fun blacklistTag(tag: Tag) {
         viewModelScope.launch {
-            repository.addBlacklistedTag(
+            accountRepository.addBlacklistedTag(
                 BlacklistedTagEntity(
                     tagId = tag.id,
                     tagName = tag.name
                 )
             )
-            accountRepository.onBlacklistAdded(tag.id)
         }
     }
 
     fun unblacklistTag(tagId: Long) {
         viewModelScope.launch {
-            repository.removeBlacklistedTag(tagId)
-            accountRepository.onBlacklistRemoved(tagId)
+            accountRepository.removeBlacklistedTag(tagId)
         }
     }
 
@@ -196,8 +184,17 @@ class DetailViewModel(
     }
 
     fun startCache(context: Context, detail: MangaDetail) {
-        val pages = detail.pages.map { it.number to cdnRepository.resolveImageUrl(it.path) }
-        val title = detail.title.pretty ?: detail.title.english ?: "gallery_${detail.id}"
-        DownloadService.startCache(context, pages, detail.id, title)
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { offlineStore.prepare(detail) }
+                val pages = detail.pages.map { it.number to cdnRepository.resolveImageUrl(it.path) }
+                val title = detail.title.pretty ?: detail.title.english ?: "gallery_${detail.id}"
+                DownloadService.startCache(context, pages, detail.id, title)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _archiveError.value = DetailMessage(R.string.cache_failed_title, e.message)
+            }
+        }
     }
 }

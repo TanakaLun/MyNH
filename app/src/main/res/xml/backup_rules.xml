@@ -3,4 +3,7 @@
 -->
 <full-backup-content>
   <exclude domain="file" path="account_secret.dat"/>
+  <exclude domain="file" path="offline/"/>
+  <exclude domain="file" path="download_tasks/"/>
+  <exclude domain="file" path="download_staging/"/>
 </full-backup-content>

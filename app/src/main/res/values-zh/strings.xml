@@ -1,4 +1,18 @@
 <resources>
+    <string name="offline_downloaded">已下载</string>
+    <string name="offline_empty">暂无已下载的作品</string>
+    <string name="offline_complete">已完成 · %1$d/%2$d 页</string>
+    <string name="offline_partial">未完成 · %1$d/%2$d 页</string>
+    <string name="offline_delete">删除下载</string>
+    <string name="offline_delete_failed">无法删除此下载</string>
+    <string name="download_queue">下载队列</string>
+    <string name="download_queue_count">下载 (%1$d)</string>
+    <string name="download_queued">等待中</string>
+    <string name="download_running">下载中</string>
+    <string name="download_completed">已完成</string>
+    <string name="download_cancelled">已取消</string>
+    <string name="download_restored">已恢复中断的任务</string>
+    <string name="download_timeout">后台下载达到 Android 时限，已停止。请重试以继续。</string>
     <string name="app_name">MyNH</string>
     <string name="search">搜索</string>
     <string name="sort">排序</string>
@@ -319,4 +333,5 @@
     <string name="download_pages_zip">逐页 ZIP</string>
     <string name="download_feature_disabled">服务端暂时未开放整本下载</string>
     <string name="download_archive_failed">获取下载地址失败</string>
+    <string name="download_cache_missing">离线元数据已删除。请打开作品并重新缓存。</string>
 </resources>

@@ -182,8 +182,10 @@ class AccountViewModel(
     }
 
     fun unbind() {
-        accountRepository.unbind()
-        _events.value = AccountEvent(R.string.account_unbound)
+        viewModelScope.launch {
+            accountRepository.unbind()
+            _events.value = AccountEvent(R.string.account_unbound)
+        }
     }
 
     fun setFavoritesSyncEnabled(enabled: Boolean) {

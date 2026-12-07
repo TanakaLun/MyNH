@@ -2,6 +2,7 @@ package io.tl.mynhentai.data.local
 
 import android.content.Context
 import android.net.Uri
+import io.tl.mynhentai.data.repository.AccountRepository
 import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
@@ -26,6 +27,7 @@ class BackupHelper(
     private val dao: MangaDao,
     private val usageDao: UsageDao,
     private val settingsHelper: SettingsHelper,
+    private val accountRepository: AccountRepository,
 ) {
 
     private val json = Json {
@@ -68,7 +70,7 @@ class BackupHelper(
         backupSettings: Boolean,
         statistics: Boolean,
     ): Unit = withContext(Dispatchers.IO) {
-        if (favorites) data.favorites?.let { dao.insertFavorites(it) }
+        if (favorites) data.favorites?.let { accountRepository.importFavorites(it) }
         if (history) data.history?.let { dao.insertHistories(it) }
         if (backupSettings) data.settings?.let { settingsHelper.importFromJson(it) }
         if (statistics) {

@@ -677,7 +677,7 @@ fun SettingsScreen(
                             ArrowPreference(
                                 title = stringResource(R.string.clear_offline_cache),
                                 summary = offlineCacheSize.formatSize(),
-                                onClick = { viewModel.clearOfflineCache() }
+                                onClick = { viewModel.clearOfflineCache(context) }
                             )
                         }
                     }

@@ -1,10 +1,13 @@
 package io.tl.mynhentai.data.repository
 
+import android.os.SystemClock
+import androidx.room.withTransaction
 import io.tl.mynhentai.data.api.AccountService
 import io.tl.mynhentai.data.local.AccountStore
 import io.tl.mynhentai.data.local.BlacklistedTagEntity
 import io.tl.mynhentai.data.local.FavoriteEntity
 import io.tl.mynhentai.data.local.MangaDao
+import io.tl.mynhentai.data.local.MangaDatabase
 import io.tl.mynhentai.data.local.PendingKind
 import io.tl.mynhentai.data.local.PendingSyncEntity
 import io.tl.mynhentai.data.local.SettingsHelper
@@ -12,6 +15,7 @@ import io.tl.mynhentai.data.local.SyncDao
 import io.tl.mynhentai.data.model.ApiUser
 import io.tl.mynhentai.data.model.BlacklistUpdateRequest
 import io.tl.mynhentai.data.model.MangaSummary
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,26 +43,23 @@ data class SyncProgress(
     val total: Int = 0,
 )
 
-/**
- * Account binding and two-way synchronisation for favorites and the tag blacklist.
- *
- * The API key is validated once against `GET /user`, then attached to every request by the
- * auth interceptor. Sync is push-then-pull with the server as the source of truth; failed
- * changes stay in the pending queue and are retried on the next sync.
- */
+/** Local changes and their retry intents commit together; network operations run in order. */
 class AccountRepository(
     private val service: AccountService,
     private val accountStore: AccountStore,
     private val settings: SettingsHelper,
     private val mangaDao: MangaDao,
     private val syncDao: SyncDao,
+    private val database: MangaDatabase,
+    private val favoriteCallIntervalMs: Long = 4_300L,
+    private val monotonicTimeMs: () -> Long = { SystemClock.elapsedRealtime() },
 ) {
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val syncMutex = Mutex()
-
-    @Volatile
-    private var lastFavoriteCallAt = 0L
+    // Local edits remain available while a remote request is suspended. Binding takes both
+    // locks in this order so a staged key can never receive another account's queued work.
+    private val localMutex = Mutex()
+    private var lastFavoriteCallAt: Long? = null
 
     private val _syncing = MutableStateFlow(false)
     val syncing: StateFlow<Boolean> = _syncing.asStateFlow()
@@ -69,41 +70,59 @@ class AccountRepository(
     val mergePending: Boolean
         get() = settings.accountMergePending
 
-    // region binding
-
     suspend fun bind(rawKey: String): Result<ApiUser> {
         val key = rawKey.trim()
         if (key.isBlank() || key.any { it.isWhitespace() }) {
             return Result.failure(IllegalArgumentException("invalid api key"))
         }
-        val previous = accountStore.apiKey()
-        val wasBound = accountStore.isBound()
-        accountStore.stageApiKey(key)
-        return try {
-            val user = service.getMe()
-            accountStore.completeBind(key, user)
-            settings.accountMergePending = !wasBound && mangaDao.getFavoritesOnce().isNotEmpty()
-            Result.success(user)
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            accountStore.restoreApiKey(previous)
-            throw e
-        } catch (t: Throwable) {
-            accountStore.restoreApiKey(previous)
-            Result.failure(t)
+        return syncMutex.withLock {
+            localMutex.withLock {
+                val previousKey = accountStore.apiKey()
+                val previousAccount = accountStore.state.value?.profile?.id
+                val previousAuthInvalid = settings.accountAuthInvalid
+                accountStore.stageApiKey(key)
+                try {
+                    accountStore.clearAuthInvalid()
+                    val user = service.getMe()
+                    val changedAccount = previousAccount != user.id
+                    val needsMerge = changedAccount && mangaDao.getFavoritesOnce().isNotEmpty()
+                    database.withTransaction {
+                        if (changedAccount) syncDao.clear()
+                        accountStore.completeBind(key, user)
+                        if (changedAccount) settings.accountMergePending = needsMerge
+                    }
+                    Result.success(user)
+                } catch (e: CancellationException) {
+                    accountStore.restoreApiKey(previousKey)
+                    if (previousAuthInvalid) accountStore.markAuthInvalid()
+                    throw e
+                } catch (t: Throwable) {
+                    accountStore.restoreApiKey(previousKey)
+                    if (previousAuthInvalid) accountStore.markAuthInvalid()
+                    Result.failure(t)
+                }
+            }
         }
     }
 
-    suspend fun refreshProfile(): Result<ApiUser> = runCatching {
-        val user = service.getMe()
-        accountStore.updateProfile(user)
-        user
-    }.onFailure { handleAuthFailure(it) }
+    suspend fun refreshProfile(): Result<ApiUser> = syncMutex.withLock {
+        accountResult {
+            check(accountStore.isBound()) { "account not bound" }
+            service.getMe().also { accountStore.updateProfile(it) }
+        }
+    }
 
-    fun unbind() {
-        accountStore.unbind()
-        settings.accountMergePending = false
-        scope.launch { syncDao.clear() }
-        _progress.value = null
+    suspend fun unbind() {
+        syncMutex.withLock {
+            localMutex.withLock {
+                database.withTransaction {
+                    syncDao.clear()
+                    accountStore.unbind()
+                    settings.accountMergePending = false
+                }
+                _progress.value = null
+            }
+        }
     }
 
     fun scheduleStartupSync() {
@@ -111,10 +130,8 @@ class AccountRepository(
         scope.launch { syncIfStale() }
     }
 
-    /** Syncs only when the last successful sync is old enough, used when opening a screen. */
     suspend fun syncIfStale(): Result<Unit>? {
-        if (!accountStore.isBound()) return null
-        if (settings.accountMergePending) return null
+        if (!accountStore.isBound() || settings.accountMergePending) return null
         if (!settings.favoritesSyncEnabled && !settings.blacklistSyncEnabled) return null
         val state = accountStore.state.value ?: return null
         if (state.authInvalid) return null
@@ -122,14 +139,10 @@ class AccountRepository(
         return syncAll()
     }
 
-    // endregion
-
-    // region sync
-
-    suspend fun syncAll(linkLocal: Boolean = false): Result<Unit> = runCatching {
-        if (!accountStore.isBound()) error("account not bound")
-        if (!linkLocal && settings.accountMergePending) error("local favorites are not merged yet")
-        syncMutex.withLock {
+    suspend fun syncAll(linkLocal: Boolean = false): Result<Unit> = syncMutex.withLock {
+        accountResult {
+            check(accountStore.isBound()) { "account not bound" }
+            check(linkLocal || !settings.accountMergePending) { "local favorites are not merged yet" }
             _syncing.value = true
             try {
                 accountStore.clearAuthInvalid()
@@ -143,52 +156,60 @@ class AccountRepository(
                 _progress.value = null
             }
         }
-    }.onFailure { handleAuthFailure(it) }
+    }
 
     private suspend fun syncFavorites(linkLocal: Boolean) {
         if (linkLocal) {
-            // First bind: push every local favorite that the server does not know about yet.
-            val remoteIds = fetchAllFavorites().map { it.id }.toSet()
-            val localOnly = mangaDao.getFavoritesOnce().filter { it.id !in remoteIds }
-            _progress.value = SyncProgress(SyncPhase.MERGE_FAVORITES, 0, localOnly.size)
-            localOnly.forEach { favorite ->
-                syncDao.enqueue(PendingSyncEntity(kind = PendingKind.FAVORITE_ADD, targetId = favorite.id))
+            val remoteIds = fetchAllFavorites().mapTo(HashSet()) { it.id }
+            localMutex.withLock {
+                database.withTransaction {
+                    if (!settings.favoritesSyncEnabled) return@withTransaction
+                    // Re-read after fetching: a local removal during the fetch must win.
+                    val pendingIds = favoritePending().mapTo(HashSet()) { it.targetId }
+                    val localOnly = mangaDao.getFavoritesOnce().filter {
+                        it.id !in remoteIds && it.id !in pendingIds
+                    }
+                    _progress.value = SyncProgress(SyncPhase.MERGE_FAVORITES, 0, localOnly.size)
+                    localOnly.forEach {
+                        syncDao.enqueue(PendingSyncEntity(kind = PendingKind.FAVORITE_ADD, targetId = it.id))
+                    }
+                }
             }
         }
-
         pushFavoritePending()
-
-        val remote = fetchAllFavorites()
-        // Favorites added while the sync was running must not be dropped when the mirror updates.
-        val keepIds = syncDao.getByKind(PendingKind.FAVORITE_ADD).map { it.targetId }.toSet()
-        applyRemoteFavorites(remote, keepIds)
+        applyRemoteFavorites(fetchAllFavorites())
     }
 
-    private suspend fun pushFavoritePending() {
-        val adds = syncDao.getByKind(PendingKind.FAVORITE_ADD)
-        val removes = syncDao.getByKind(PendingKind.FAVORITE_REMOVE)
-        val total = adds.size + removes.size
-        var processed = 0
+    private suspend fun favoritePending(): List<PendingSyncEntity> =
+        syncDao.getByKinds(listOf(PendingKind.FAVORITE_ADD, PendingKind.FAVORITE_REMOVE))
 
-        for (row in adds) {
-            _progress.value = SyncProgress(SyncPhase.PUSH_FAVORITES, processed + 1, total)
-            pushFavoriteRow(row, add = true)
-            processed++
-        }
-        for (row in removes) {
-            _progress.value = SyncProgress(SyncPhase.PUSH_FAVORITES, processed + 1, total)
-            pushFavoriteRow(row, add = false)
-            processed++
+    private suspend fun blacklistPending(): List<PendingSyncEntity> =
+        syncDao.getByKinds(listOf(PendingKind.BLACKLIST_ADD, PendingKind.BLACKLIST_REMOVE))
+
+    private suspend fun pushFavoritePending(targetId: Long? = null) {
+        val rows = if (targetId == null) favoritePending() else syncDao.getForTarget(
+            listOf(PendingKind.FAVORITE_ADD, PendingKind.FAVORITE_REMOVE), targetId,
+        )
+        rows.forEachIndexed { index, row ->
+            if (!settings.favoritesSyncEnabled) return
+            // A preceding request may have suspended while this row was superseded locally.
+            if (syncDao.getById(row.id) != null) {
+                _progress.value = SyncProgress(SyncPhase.PUSH_FAVORITES, index + 1, rows.size)
+                pushFavoriteRow(row)
+            }
         }
     }
 
-    private suspend fun pushFavoriteRow(row: PendingSyncEntity, add: Boolean) {
+    private suspend fun pushFavoriteRow(row: PendingSyncEntity) {
+        val add = row.kind == PendingKind.FAVORITE_ADD
         try {
-            favoriteCall { if (add) service.addFavorite(row.targetId) else service.removeFavorite(row.targetId) }
+            val response = favoriteCall {
+                if (add) service.addFavorite(row.targetId) else service.removeFavorite(row.targetId)
+            }
+            check(response.favorited == add) { "favorite update was not applied" }
             syncDao.delete(row.id)
         } catch (e: HttpException) {
             if (e.code() == 404) {
-                // The gallery is gone on the server side: the intent is already satisfied.
                 syncDao.delete(row.id)
             } else {
                 throw e
@@ -198,147 +219,201 @@ class AccountRepository(
 
     private suspend fun fetchAllFavorites(): List<MangaSummary> {
         val first = favoriteCall { service.getFavorites(1) }
-        val pageCount = first.numPages.coerceIn(1, MAX_PAGES)
+        check(first.numPages <= MAX_PAGES) { "favorites exceed the supported page limit" }
+        val pageCount = first.numPages.coerceAtLeast(1)
         val result = first.result.toMutableList()
         _progress.value = SyncProgress(SyncPhase.PULL_FAVORITES, 1, pageCount)
         for (page in 2..pageCount) {
             val next = favoriteCall { service.getFavorites(page) }
+            check(next.numPages <= pageCount) { "favorites changed while fetching; retry sync" }
             result += next.result
             _progress.value = SyncProgress(SyncPhase.PULL_FAVORITES, page, pageCount)
         }
         return result
     }
 
-    private suspend fun applyRemoteFavorites(
-        remote: List<MangaSummary>,
-        keepIds: Set<Long>,
-    ) {
-        val localById = mangaDao.getFavoritesOnce().associateBy { it.id }
-        val remoteIds = remote.map { it.id }.toSet()
-        val entities = remote.map { summary -> summary.toFavorite(localById[summary.id]) }.toMutableList()
-        keepIds.filter { it !in remoteIds }.forEach { id ->
-            localById[id]?.let { entities += it }
-        }
-
-        if (entities.isEmpty()) {
-            mangaDao.deleteAllFavorites()
-        } else {
-            mangaDao.insertFavorites(entities)
-            mangaDao.deleteFavoritesNotIn(entities.map { it.id })
+    private suspend fun applyRemoteFavorites(remote: List<MangaSummary>) {
+        localMutex.withLock {
+            database.withTransaction {
+                if (!settings.favoritesSyncEnabled) return@withTransaction
+                val localById = mangaDao.getFavoritesOnce().associateBy { it.id }
+                val pending = favoritePending().associateBy { it.targetId }
+                val entities = remote.filter { it.id !in pending }
+                    .map { it.toFavorite(localById[it.id]) }.toMutableList()
+                pending.values.filter { it.kind == PendingKind.FAVORITE_ADD }.forEach {
+                    localById[it.targetId]?.let(entities::add)
+                }
+                if (entities.isEmpty()) {
+                    mangaDao.deleteAllFavorites()
+                } else {
+                    mangaDao.insertFavorites(entities)
+                    mangaDao.deleteFavoritesNotIn(entities.map { it.id })
+                }
+            }
         }
     }
 
     private suspend fun syncBlacklist() {
-        val adds = syncDao.getByKind(PendingKind.BLACKLIST_ADD)
-        val removes = syncDao.getByKind(PendingKind.BLACKLIST_REMOVE)
-        if (adds.isNotEmpty() || removes.isNotEmpty()) {
+        val rows = blacklistPending()
+        if (rows.isNotEmpty()) {
+            // Legacy queues may contain both directions; only their latest intent is sent.
+            val latest = rows.associateBy { it.targetId }.values
             _progress.value = SyncProgress(SyncPhase.PUSH_BLACKLIST)
-            service.updateBlacklist(
+            val result = service.updateBlacklist(
                 BlacklistUpdateRequest(
-                    added = adds.map { it.targetId },
-                    removed = removes.map { it.targetId },
+                    added = latest.filter { it.kind == PendingKind.BLACKLIST_ADD }.map { it.targetId },
+                    removed = latest.filter { it.kind == PendingKind.BLACKLIST_REMOVE }.map { it.targetId },
                 )
             )
-            (adds + removes).forEach { syncDao.delete(it.id) }
+            check(result.success) { "blacklist update was not applied" }
+            database.withTransaction { rows.forEach { syncDao.delete(it.id) } }
         }
 
         _progress.value = SyncProgress(SyncPhase.PULL_BLACKLIST)
         val remote = service.getBlacklist()
-        val localById = mangaDao.getBlacklistedTagsOnce().associateBy { it.tagId }
-        val entities = remote.tags.map { tag ->
-            BlacklistedTagEntity(
-                tagId = tag.id,
-                tagName = tag.name,
-                addedAt = localById[tag.id]?.addedAt ?: System.currentTimeMillis(),
-            )
+        localMutex.withLock {
+            database.withTransaction {
+                if (!settings.blacklistSyncEnabled) return@withTransaction
+                val localById = mangaDao.getBlacklistedTagsOnce().associateBy { it.tagId }
+                val pending = blacklistPending().associateBy { it.targetId }
+                val entities = remote.tags.filter { it.id !in pending }.map { tag ->
+                    BlacklistedTagEntity(
+                        tagId = tag.id,
+                        tagName = tag.name,
+                        addedAt = localById[tag.id]?.addedAt ?: System.currentTimeMillis(),
+                    )
+                }.toMutableList()
+                pending.values.filter { it.kind == PendingKind.BLACKLIST_ADD }.forEach {
+                    localById[it.targetId]?.let(entities::add)
+                }
+                if (entities.isEmpty()) {
+                    mangaDao.deleteAllBlacklistedTags()
+                } else {
+                    mangaDao.insertBlacklistedTags(entities)
+                    mangaDao.deleteBlacklistedTagsNotIn(entities.map { it.tagId })
+                }
+            }
         }
-        if (entities.isEmpty()) {
-            mangaDao.deleteAllBlacklistedTags()
-        } else {
-            mangaDao.insertBlacklistedTags(entities)
-            mangaDao.deleteBlacklistedTagsNotIn(entities.map { it.tagId })
+    }
+
+    suspend fun addFavorite(favorite: FavoriteEntity) {
+        mutateFavorite(favorite.id, PendingKind.FAVORITE_ADD) { mangaDao.insert(favorite) }
+    }
+
+    suspend fun importFavorites(favorites: List<FavoriteEntity>) {
+        localMutex.withLock {
+            database.withTransaction {
+                mangaDao.insertFavorites(favorites)
+                val enqueue = accountStore.isBound() && settings.favoritesSyncEnabled
+                favorites.forEach { favorite ->
+                    replaceIntent(favorite.id, PendingKind.FAVORITE_ADD,
+                        PendingKind.FAVORITE_ADD, PendingKind.FAVORITE_REMOVE, enqueue)
+                }
+            }
         }
     }
 
-    // endregion
-
-    // region incremental changes
-
-    suspend fun onFavoriteAdded(id: Long) {
-        if (!canSyncFavorites()) return
-        syncDao.deleteByTarget(PendingKind.FAVORITE_REMOVE, id)
-        syncDao.enqueue(PendingSyncEntity(kind = PendingKind.FAVORITE_ADD, targetId = id))
-        pushFavoriteNow(id, add = true)
+    suspend fun removeFavorite(id: Long) {
+        mutateFavorite(id, PendingKind.FAVORITE_REMOVE) { mangaDao.deleteById(id) }
     }
 
-    suspend fun onFavoriteRemoved(id: Long) {
-        if (!canSyncFavorites()) return
-        syncDao.deleteByTarget(PendingKind.FAVORITE_ADD, id)
-        syncDao.enqueue(PendingSyncEntity(kind = PendingKind.FAVORITE_REMOVE, targetId = id))
-        pushFavoriteNow(id, add = false)
+    private suspend fun mutateFavorite(id: Long, kind: String, mutation: suspend () -> Unit) {
+        localMutex.withLock {
+            database.withTransaction {
+                mutation()
+                replaceIntent(id, kind, PendingKind.FAVORITE_ADD, PendingKind.FAVORITE_REMOVE,
+                    accountStore.isBound() && settings.favoritesSyncEnabled)
+            }
+        }
+        // Read the queue again inside the network lock: this caller's intent may be obsolete.
+        syncMutex.withLock {
+            if (accountStore.isBound() && settings.favoritesSyncEnabled && !settings.accountAuthInvalid) {
+                accountResult { pushFavoritePending(id) }
+            }
+        }
     }
 
-    suspend fun onBlacklistAdded(tagId: Long) {
-        if (!canSyncBlacklist()) return
-        syncDao.deleteByTarget(PendingKind.BLACKLIST_REMOVE, tagId)
-        syncDao.enqueue(PendingSyncEntity(kind = PendingKind.BLACKLIST_ADD, targetId = tagId))
+    suspend fun addBlacklistedTag(tag: BlacklistedTagEntity) {
+        mutateBlacklist(tag.tagId, PendingKind.BLACKLIST_ADD) { mangaDao.insertBlacklistedTag(tag) }
     }
 
-    suspend fun onBlacklistRemoved(tagId: Long) {
-        if (!canSyncBlacklist()) return
-        syncDao.deleteByTarget(PendingKind.BLACKLIST_ADD, tagId)
-        syncDao.enqueue(PendingSyncEntity(kind = PendingKind.BLACKLIST_REMOVE, targetId = tagId))
+    suspend fun removeBlacklistedTag(tagId: Long) {
+        mutateBlacklist(tagId, PendingKind.BLACKLIST_REMOVE) { mangaDao.removeBlacklistedTag(tagId) }
     }
 
-    private suspend fun pushFavoriteNow(id: Long, add: Boolean) {
-        runCatching {
-            favoriteCall { if (add) service.addFavorite(id) else service.removeFavorite(id) }
-            syncDao.deleteByTarget(
-                if (add) PendingKind.FAVORITE_ADD else PendingKind.FAVORITE_REMOVE,
-                id
-            )
-        }.onFailure { handleAuthFailure(it) }
+    private suspend fun mutateBlacklist(tagId: Long, kind: String, mutation: suspend () -> Unit) {
+        localMutex.withLock {
+            database.withTransaction {
+                mutation()
+                replaceIntent(tagId, kind, PendingKind.BLACKLIST_ADD, PendingKind.BLACKLIST_REMOVE,
+                    accountStore.isBound() && settings.blacklistSyncEnabled)
+            }
+        }
     }
 
-    // endregion
+    private suspend fun replaceIntent(
+        targetId: Long,
+        kind: String,
+        addKind: String,
+        removeKind: String,
+        enqueue: Boolean,
+    ) {
+        syncDao.deleteByTarget(if (kind == addKind) removeKind else addKind, targetId)
+        if (enqueue) syncDao.enqueue(PendingSyncEntity(kind = kind, targetId = targetId))
+        else syncDao.deleteByTarget(kind, targetId)
+    }
 
-    suspend fun randomFavorite(): Result<Long> = runCatching {
-        if (!accountStore.isBound()) error("account not bound")
-        val response = service.getRandomFavorite()
-        response.id?.takeIf { it > 0 } ?: error("empty favorites")
-    }.onFailure { handleAuthFailure(it) }
+    suspend fun calibrateFavorite(detailFavorite: FavoriteEntity, serverFavorite: Boolean): Boolean? =
+        localMutex.withLock {
+            if (!accountStore.isBound() || !settings.favoritesSyncEnabled || settings.accountAuthInvalid) {
+                return@withLock null
+            }
+            database.withTransaction {
+                if (!syncDao.hasPendingFavorite(detailFavorite.id)) {
+                    if (serverFavorite) {
+                        val existing = mangaDao.getFavorite(detailFavorite.id)
+                        mangaDao.insert(detailFavorite.copy(addedAt = existing?.addedAt ?: detailFavorite.addedAt))
+                    } else {
+                        mangaDao.deleteById(detailFavorite.id)
+                    }
+                }
+                mangaDao.getFavorite(detailFavorite.id) != null
+            }
+        }
+
+    suspend fun randomFavorite(): Result<Long> = syncMutex.withLock {
+        accountResult {
+            check(accountStore.isBound()) { "account not bound" }
+            val response = favoriteCall { service.getRandomFavorite() }
+            response.id?.takeIf { it > 0 } ?: error("empty favorites")
+        }
+    }
 
     /** Asks the server for a short lived archive URL (cbz / zip). */
-    suspend fun downloadUrl(galleryId: Long, format: String): Result<String> = runCatching {
-        if (!accountStore.isBound()) error("account not bound")
-        val response = service.getDownloadUrl(galleryId, format)
-        response.url.takeIf { it.isNotBlank() } ?: error("empty download url")
-    }.onFailure { handleAuthFailure(it) }
-
-    /** True when server reported favorite state can safely be applied to the local mirror. */
-    fun shouldCalibrateFavorites(): Boolean =
-        accountStore.isBound() && settings.favoritesSyncEnabled && !settings.accountAuthInvalid
-
-    suspend fun hasPendingFavorite(galleryId: Long): Boolean =
-        syncDao.hasPendingFavorite(galleryId)
-
-    private fun canSyncFavorites(): Boolean =
-        accountStore.isBound() && settings.favoritesSyncEnabled && !settings.accountAuthInvalid
-
-    private fun canSyncBlacklist(): Boolean =
-        accountStore.isBound() && settings.blacklistSyncEnabled && !settings.accountAuthInvalid
+    suspend fun downloadUrl(galleryId: Long, format: String): Result<String> = syncMutex.withLock {
+        accountResult {
+            check(accountStore.isBound()) { "account not bound" }
+            val response = service.getDownloadUrl(galleryId, format)
+            response.url.takeIf { it.isNotBlank() } ?: error("empty download url")
+        }
+    }
 
     private suspend fun <T> favoriteCall(block: suspend () -> T): T {
-        val wait = FAVORITE_CALL_INTERVAL_MS - (System.currentTimeMillis() - lastFavoriteCallAt)
-        if (wait > 0) delay(wait)
-        lastFavoriteCallAt = System.currentTimeMillis()
+        lastFavoriteCallAt?.let { last ->
+            val wait = favoriteCallIntervalMs - (monotonicTimeMs() - last)
+            if (wait > 0) delay(wait)
+        }
+        lastFavoriteCallAt = monotonicTimeMs()
         return block()
     }
 
-    private fun handleAuthFailure(t: Throwable) {
-        if (t is HttpException && t.code() == 401) {
-            accountStore.markAuthInvalid()
-        }
+    private suspend fun <T> accountResult(block: suspend () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (t: Throwable) {
+        if (t is HttpException && t.code() == 401) accountStore.markAuthInvalid()
+        Result.failure(t)
     }
 
     private fun MangaSummary.toFavorite(existing: FavoriteEntity?): FavoriteEntity =
@@ -353,7 +428,6 @@ class AccountRepository(
         )
 
     private companion object {
-        const val FAVORITE_CALL_INTERVAL_MS = 4_300L
         const val SYNC_STALE_MS = 15 * 60_000L
         const val MAX_PAGES = 200
     }

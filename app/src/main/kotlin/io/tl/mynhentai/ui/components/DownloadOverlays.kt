@@ -1,17 +1,21 @@
 package io.tl.mynhentai.ui.components
 
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,6 +25,7 @@ import io.tl.mynhentai.R
 import io.tl.mynhentai.data.local.DownloadError
 import io.tl.mynhentai.data.local.DownloadKind
 import io.tl.mynhentai.data.local.DownloadStateHolder
+import io.tl.mynhentai.data.local.DownloadStatus
 import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
@@ -37,6 +42,8 @@ fun DownloadOverlayRoot(content: @Composable () -> Unit) {
     val holder: DownloadStateHolder = koinInject()
     val context = LocalContext.current.applicationContext
     val snackbarHostState = remember { SnackbarHostState() }
+    val tasks by holder.tasks.collectAsState()
+    var showQueue by remember { mutableStateOf(false) }
 
     LaunchedEffect(holder) {
         holder.completions.collect { event ->
@@ -54,6 +61,13 @@ fun DownloadOverlayRoot(content: @Composable () -> Unit) {
 
     Box(modifier = Modifier.fillMaxSize()) {
         content()
+        if (tasks.isNotEmpty()) {
+            AppDialogButton(
+                text = stringResource(R.string.download_queue_count, tasks.size),
+                onClick = { showQueue = true },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 96.dp),
+            )
+        }
         MiuixPopupHost()
         SnackbarHost(
             state = snackbarHostState,
@@ -62,7 +76,54 @@ fun DownloadOverlayRoot(content: @Composable () -> Unit) {
                 .padding(bottom = 84.dp),
         )
     }
-    DownloadRetryDialog(holder = holder, onRetry = { retryTask(context, it) })
+    DownloadRetryDialog(holder = holder, onRetry = { DownloadService.retry(context, it.taskId) })
+    AppDialog(
+        show = showQueue,
+        title = stringResource(R.string.download_queue),
+        backdrop = null,
+        renderInRootScaffold = false,
+        onDismissRequest = { showQueue = false },
+    ) {
+        LazyColumn(
+            modifier = Modifier.heightIn(max = 440.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            items(tasks, key = { it.id }) { task ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(task.title, maxLines = 2, style = MiuixTheme.textStyles.body1)
+                    val kind = stringResource(when (task.kind) {
+                        DownloadKind.CACHE -> R.string.cache_download
+                        DownloadKind.DOWNLOAD -> R.string.download_pages_zip
+                        DownloadKind.ARCHIVE -> if (task.archiveFormat == "zip") R.string.download_as_zip else R.string.download_as_cbz
+                    })
+                    val status = stringResource(when (task.status) {
+                        DownloadStatus.QUEUED -> R.string.download_queued
+                        DownloadStatus.RUNNING -> R.string.download_running
+                        DownloadStatus.FAILED -> R.string.download_failed_title
+                        DownloadStatus.COMPLETED -> R.string.download_completed
+                        DownloadStatus.CANCELLED -> R.string.download_cancelled
+                    })
+                    Text("$kind · $status", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    if (task.pages.isNotEmpty()) Text(stringResource(R.string.notification_pages_progress, task.completedPages, task.pages.size))
+                    if (task.restored && task.resumable) Text(stringResource(R.string.download_restored))
+                    task.error?.let { Text(it, color = MiuixTheme.colorScheme.onSurfaceVariantSummary) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (task.resumable) {
+                            AppDialogButton(stringResource(R.string.cancel), { DownloadService.cancel(context, task.id) })
+                        } else {
+                            if (task.status == DownloadStatus.FAILED || task.status == DownloadStatus.CANCELLED) {
+                                AppDialogButton(stringResource(R.string.retry), { DownloadService.retry(context, task.id) })
+                            }
+                            AppDialogButton(stringResource(R.string.remove), { DownloadService.remove(context, task.id) })
+                        }
+                    }
+                }
+            }
+            item {
+                AppDialogButton(stringResource(R.string.close), { showQueue = false })
+            }
+        }
+    }
 }
 
 @Composable
@@ -112,20 +173,5 @@ private fun DownloadRetryDialog(holder: DownloadStateHolder, onRetry: (DownloadE
                 )
             }
         }
-    }
-}
-
-private fun retryTask(context: Context, error: DownloadError) {
-    when (error.kind) {
-        DownloadKind.DOWNLOAD -> {
-            val targetDir = error.targetDir ?: return
-            DownloadService.startDownload(context, error.pages, error.galleryId, error.title, targetDir)
-        }
-
-        DownloadKind.CACHE -> {
-            DownloadService.startCache(context, error.pages, error.galleryId, error.title)
-        }
-
-        DownloadKind.ARCHIVE -> Unit
     }
 }

@@ -11,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import io.tl.mynhentai.ui.components.DownloadOverlayRoot
+import io.tl.mynhentai.ui.components.DownloadService
 import io.tl.mynhentai.ui.navigation.MainNavGraph
 import io.tl.mynhentai.ui.theme.MyNHentaiTheme
 
@@ -37,6 +38,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        DownloadService.restore(this)
     }
 
     override fun onNewIntent(intent: Intent) {

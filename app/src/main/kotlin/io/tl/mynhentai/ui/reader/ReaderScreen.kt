@@ -59,6 +59,7 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
+import okhttp3.OkHttpClient
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Slider
@@ -72,6 +73,7 @@ fun ReaderScreen(
     viewModel: ReaderViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val imageClient: OkHttpClient = koinInject()
     val showControls by viewModel.showControls.collectAsState()
     val settings: SettingsHelper = koinInject()
     val readerAnimationName by settings.readerPageAnimationFlow.collectAsState()
@@ -163,7 +165,7 @@ fun ReaderScreen(
                     if (state is ReaderUiState.Success) {
                         val page = state.pages.find { it.number == pageNum }
                         if (page != null) {
-                            saveImageToGallery(context, viewModel.resolveImageUrl(page.path), galleryId, pageNum)
+                            saveImageToGallery(context, viewModel.resolveImageUrl(page.path), galleryId, pageNum, imageClient)
                         }
                     }
                     showSaveDialog = null
@@ -300,16 +302,13 @@ fun ReaderScreen(
     }
 }
 
-private fun saveImageToGallery(context: Context, imageUrl: String, galleryId: Long, pageNum: Int) {
+private fun saveImageToGallery(context: Context, imageUrl: String, galleryId: Long, pageNum: Int, client: OkHttpClient) {
     @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
     kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
         try {
-            val client = okhttp3.OkHttpClient()
-            val request = okhttp3.Request.Builder().url(imageUrl).build()
-            val response = client.newCall(request).execute()
-            val bytes = response.body.bytes()
-            val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                ?: return@launch
+            val bitmap = openReaderImage(imageUrl, client).use {
+                android.graphics.BitmapFactory.decodeStream(it)
+            } ?: return@launch
 
             val filename = "NHentai_${galleryId}_p$pageNum.jpg"
 

@@ -2,6 +2,9 @@ package io.tl.mynhentai.ui.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +14,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.rememberOverscrollEffect
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -24,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.tl.mynhentai.R
@@ -42,6 +48,7 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Favorites
 import top.yukonga.miuix.kmp.icon.extended.Refresh
@@ -55,6 +62,7 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = koinViewModel()
 ) {
     val favorites by viewModel.favorites.collectAsState()
+    val downloaded by viewModel.downloaded.collectAsState()
     val bound by viewModel.bound.collectAsState()
     val syncing by viewModel.syncing.collectAsState()
     val syncMessage by viewModel.syncMessage.collectAsState()
@@ -65,6 +73,7 @@ fun LibraryScreen(
 
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
+    var downloadedTab by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.syncIfStale()
@@ -90,11 +99,12 @@ fun LibraryScreen(
         snackbarHost = { SnackbarHost(state = snackbarHostState) },
         topBar = {
             AppTopBar(
-                title = if (selectionMode) "Selected ${selectedIds.size}" else stringResource(R.string.favorites),
+                title = if (selectionMode) "Selected ${selectedIds.size}"
+                    else stringResource(if (downloadedTab) R.string.offline_downloaded else R.string.favorites),
                 backdrop = backdrop,
                 scrollBehavior = topAppBarScrollBehavior,
                 actions = {
-                    if (bound) {
+                    if (bound && !downloadedTab) {
                         AppIconButton(
                             onClick = { viewModel.syncNow() },
                             icon = MiuixIcons.Refresh,
@@ -126,14 +136,88 @@ fun LibraryScreen(
             )
         }
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .then(
-                    if (backdrop != null) Modifier.layerBackdrop(backdrop)
-                    else Modifier
-                )
+                .padding(top = innerPadding.calculateTopPadding())
+                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().selectableGroup().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                listOf(R.string.favorites, R.string.offline_downloaded).forEachIndexed { index, label ->
+                    val selected = downloadedTab == (index == 1)
+                    Text(
+                        text = stringResource(label),
+                        color = if (selected) MiuixTheme.colorScheme.primary
+                            else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier
+                            .selectable(selected = selected, role = Role.Tab, onClick = {
+                                downloadedTab = index == 1
+                                selectionMode = false
+                                selectedIds = emptySet()
+                            })
+                            .padding(vertical = 12.dp)
+                    )
+                }
+            }
+            if (downloadedTab) {
+                if (downloaded.isEmpty()) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = stringResource(R.string.offline_empty),
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 12.dp, end = 12.dp, top = 8.dp,
+                            bottom = innerPadding.calculateBottomPadding() + bottomNavPadding + 8.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(downloaded, key = { it.detail.id }) { gallery ->
+                            val detail = gallery.detail
+                            Column {
+                                MangaListItem(
+                                    manga = MangaSummary(
+                                        id = detail.id,
+                                        mediaId = detail.mediaId,
+                                        englishTitle = detail.title.pretty ?: detail.title.english,
+                                        japaneseTitle = detail.title.japanese,
+                                        thumbnail = detail.cover.path,
+                                        thumbnailWidth = detail.cover.width,
+                                        thumbnailHeight = detail.cover.height,
+                                        numPages = gallery.totalPages
+                                    ),
+                                    imageUrl = viewModel.resolveThumbnailUrl(gallery.coverPath),
+                                    onItemClick = { onItemClick(detail.id) }
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            if (gallery.isComplete) R.string.offline_complete else R.string.offline_partial,
+                                            gallery.cachedPages, gallery.totalPages
+                                        ),
+                                        modifier = Modifier.weight(1f),
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                    )
+                                    TextButton(
+                                        text = stringResource(R.string.offline_delete),
+                                        onClick = { viewModel.deleteOffline(context.applicationContext, detail.id) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
             if (favorites.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -154,7 +238,7 @@ fun LibraryScreen(
                         .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                         .scrollEndHaptic(),
                     contentPadding = PaddingValues(
-                        top = innerPadding.calculateTopPadding() + 8.dp,
+                        top = 8.dp,
                         start = 12.dp,
                         end = 12.dp,
                         bottom = innerPadding.calculateBottomPadding() + bottomNavPadding + 8.dp
@@ -195,6 +279,7 @@ fun LibraryScreen(
                         )
                     }
                 }
+            }
             }
         }
     }

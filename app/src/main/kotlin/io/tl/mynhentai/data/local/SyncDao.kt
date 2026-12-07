@@ -15,6 +15,15 @@ interface SyncDao {
     @Query("SELECT * FROM pending_sync WHERE kind = :kind ORDER BY id ASC")
     suspend fun getByKind(kind: String): List<PendingSyncEntity>
 
+    @Query("SELECT * FROM pending_sync WHERE kind IN (:kinds) ORDER BY id ASC")
+    suspend fun getByKinds(kinds: List<String>): List<PendingSyncEntity>
+
+    @Query("SELECT * FROM pending_sync WHERE id = :id")
+    suspend fun getById(id: Long): PendingSyncEntity?
+
+    @Query("SELECT * FROM pending_sync WHERE kind IN (:kinds) AND targetId = :targetId ORDER BY id ASC")
+    suspend fun getForTarget(kinds: List<String>, targetId: Long): List<PendingSyncEntity>
+
     @Query("DELETE FROM pending_sync WHERE id = :id")
     suspend fun delete(id: Long)
 

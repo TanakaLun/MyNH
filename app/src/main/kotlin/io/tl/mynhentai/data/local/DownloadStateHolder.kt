@@ -7,7 +7,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.serialization.Serializable
 
+@Serializable
 enum class DownloadKind {
     DOWNLOAD,
     CACHE,
@@ -15,7 +17,7 @@ enum class DownloadKind {
 }
 
 data class DownloadError(
-    val taskId: Int,
+    val taskId: String,
     val kind: DownloadKind,
     val galleryId: Long,
     val title: String,
@@ -36,7 +38,8 @@ data class DownloadCompleted(
  * - [errors] are surfaced to an in-app OverlayDialog (with a retry action).
  * - [completions] are surfaced as an in-app Snackbar when the app is foregrounded.
  */
-class DownloadStateHolder {
+class DownloadStateHolder(taskStore: DownloadTaskStore) {
+    val tasks: StateFlow<List<DownloadTask>> = taskStore.tasks
 
     private val _errors = MutableStateFlow<List<DownloadError>>(emptyList())
     val errors: StateFlow<List<DownloadError>> = _errors.asStateFlow()
@@ -45,10 +48,10 @@ class DownloadStateHolder {
     val completions: SharedFlow<DownloadCompleted> = _completions.asSharedFlow()
 
     fun reportError(error: DownloadError) {
-        _errors.update { it + error }
+        _errors.update { list -> list.filterNot { it.taskId == error.taskId } + error }
     }
 
-    fun dismissError(taskId: Int) {
+    fun dismissError(taskId: String) {
         _errors.update { list -> list.filterNot { it.taskId == taskId } }
     }
 

@@ -6,21 +6,32 @@ import io.tl.mynhentai.data.local.BlacklistedTagEntity
 import io.tl.mynhentai.data.local.FavoriteEntity
 import io.tl.mynhentai.data.local.HistoryEntity
 import io.tl.mynhentai.data.local.MangaDao
+import io.tl.mynhentai.data.local.OfflineStore
 import io.tl.mynhentai.data.model.MangaDetail
 import io.tl.mynhentai.data.model.MangaSummary
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MangaRepository(
     private val api: MangaService,
     private val cdnRepository: CdnRepository,
-    private val dao: MangaDao
+    private val dao: MangaDao,
+    private val offlineStore: OfflineStore
 ) {
     suspend fun getPopular(page: Int = 1): List<MangaSummary> = api.getPopular(page)
 
     suspend fun getGalleries(page: Int = 1, sort: String = "date") =
         api.getGalleries(page, sort)
 
-    suspend fun getDetail(id: Long): MangaDetail = api.getGalleryDetail(id)
+    suspend fun getDetail(id: Long): MangaDetail =
+        withContext(Dispatchers.IO) { offlineStore.getDetail(id) } ?: api.getGalleryDetail(id)
+
+    val offlineGalleries get() = offlineStore.galleries
+
+    suspend fun deleteOfflineGallery(id: Long) = withContext(Dispatchers.IO) {
+        offlineStore.delete(id)
+    }
 
     suspend fun search(query: String, page: Int = 1, sort: String = "date") =
         api.search(query, page, sort)
@@ -41,17 +52,9 @@ class MangaRepository(
 
     suspend fun getFavorite(id: Long): FavoriteEntity? = dao.getFavorite(id)
 
-    suspend fun addFavorite(favorite: FavoriteEntity) = dao.insert(favorite)
-
-    suspend fun removeFavorite(id: Long) = dao.deleteById(id)
-
     fun getAllBlacklistedTags(): Flow<List<BlacklistedTagEntity>> = dao.getAllBlacklistedTags()
 
     suspend fun isTagBlacklisted(tagId: Long): Boolean = dao.isTagBlacklisted(tagId)
-
-    suspend fun addBlacklistedTag(tag: BlacklistedTagEntity) = dao.insertBlacklistedTag(tag)
-
-    suspend fun removeBlacklistedTag(tagId: Long) = dao.removeBlacklistedTag(tagId)
 
     suspend fun getAllBlacklistedTagIds(): List<Long> = dao.getAllBlacklistedTagIds()
 
