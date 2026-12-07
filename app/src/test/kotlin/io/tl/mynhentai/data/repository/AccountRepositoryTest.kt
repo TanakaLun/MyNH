@@ -68,7 +68,7 @@ class AccountRepositoryTest {
 
     @Before
     fun setUp() {
-        val context = RuntimeEnvironment.getApplication<Application>()
+        val context = RuntimeEnvironment.getApplication()
         context.getSharedPreferences(SettingsHelper.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
         settings = SettingsHelper(context, OfflineStore(File(context.filesDir, "offline")))
         val secrets = mockk<SecretStore>()
@@ -476,7 +476,7 @@ class AccountRepositoryTest {
     fun restoredFavoritesReplacePendingRemovalAndSurviveNextRemoteMirror() = runTest {
         accountStore.markAuthInvalid()
         repository.removeFavorite(1)
-        val backup = BackupHelper(RuntimeEnvironment.getApplication<Application>(),
+        val backup = BackupHelper(RuntimeEnvironment.getApplication(),
             database.mangaDao(), database.usageDao(), settings, repository)
 
         backup.importFrom(BackupData(favorites = listOf(favorite(1), favorite(2))),
