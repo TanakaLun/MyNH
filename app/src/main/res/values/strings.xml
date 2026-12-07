@@ -20,8 +20,6 @@
     <string name="about_license">License</string>
     <string name="about_third_party_licenses">Third Party Licenses</string>
     <string name="about_licenses_error">Unable to load third-party license information.</string>
-    <string name="about_miuix">Built with Miuix</string>
-    <string name="about_miuix_summary">UI components and About page effects by compose-miuix-ui contributors</string>
     <string name="about_version">v%1$s (%2$d)</string>
 
     <!-- Navigation -->

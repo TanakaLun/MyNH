@@ -251,11 +251,6 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
                                             title = stringResource(R.string.about_third_party_licenses),
                                             onClick = onLicensesClick
                                         )
-                                        ArrowPreference(
-                                            title = stringResource(R.string.about_miuix),
-                                            summary = stringResource(R.string.about_miuix_summary),
-                                            onClick = { uriHandler.openUri(MIUIX_URL) }
-                                        )
                                     }
                                 }
                             }
