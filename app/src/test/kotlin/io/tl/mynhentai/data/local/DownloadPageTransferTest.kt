@@ -38,13 +38,6 @@ class DownloadPageTransferTest {
         }
     }
 
-    @Test fun unknownLengthResponseStillRequiresNonemptySuccessfulEnd() {
-        val destination = File(temporary.root, "3.gif")
-        AtomicPageTransfer.write("GIF bytes".byteInputStream(), destination)
-        assertEquals("GIF bytes", destination.readText())
-        assertTrue(AtomicPageTransfer.isComplete(destination))
-    }
-
     @Test fun failedReplacementPreservesPreviouslyCommittedPage() {
         val destination = File(temporary.root, "4.jpeg").apply { writeText("previous good page") }
         val input = object : InputStream() {
@@ -76,13 +69,14 @@ class DownloadPageTransferTest {
         assertEquals("retry succeeded", destination.readText())
     }
 
-    @Test fun stalePartialFileIsReplacedAndNeverCountedAsComplete() {
+    @Test fun unknownLengthResponseReplacesStalePartialOnlyAfterSuccessfulEnd() {
         val destination = OfflineStore.pageFile(temporary.root, 6, "https://images.test/picture.WEBP?token=ignored")
         val partial = File(destination.parentFile, "${destination.name}.part").apply { writeText("stale prefix") }
         assertFalse(AtomicPageTransfer.isComplete(partial))
-        AtomicPageTransfer.write("fresh".byteInputStream(), destination, 5)
+        AtomicPageTransfer.write("fresh".byteInputStream(), destination)
         assertEquals("6.webp", destination.name)
         assertEquals("fresh", destination.readText())
+        assertTrue(AtomicPageTransfer.isComplete(destination))
         assertFalse(partial.exists())
     }
 

@@ -1,8 +1,14 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+}
+
+val appVersion = Properties().apply {
+    rootProject.file("version.properties").inputStream().use { load(it) }
 }
 
 android {
@@ -17,8 +23,10 @@ android {
         applicationId = "io.tl.mynhentai"
         minSdk = 33
         targetSdk = 37
-        versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(52)
-        versionName = "1.0.0"
+        versionCode = providers.gradleProperty("versionCode")
+            .map(String::toInt).getOrElse(appVersion.getProperty("versionCodeBase").toInt())
+        versionName = providers.gradleProperty("versionName")
+            .getOrElse(appVersion.getProperty("versionName"))
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

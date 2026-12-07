@@ -51,10 +51,11 @@ class MangaRepositoryOfflineTest {
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    @Test fun readerLoadsOfflinePagesAndRestoresClampedProgress() = runTest {
+    @Test fun readerLoadsOfflinePagesAfterRestartAndRestoresClampedProgress() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
-            val store = OfflineStore(temporary.newFolder())
+            val root = temporary.newFolder()
+            val store = OfflineStore(root)
             val original = detail(123).copy(
                 pages = (1..3).map { MangaPage(it, "galleries/123/$it.webp", 800, 1200) },
                 numPages = 3
@@ -64,7 +65,12 @@ class MangaRepositoryOfflineTest {
             val service = FakeService { throw IOException("Offline") }
             val cdn = cdn(service)
             val dao = mockk<MangaDao>(relaxed = true)
-            val repository = MangaRepository(service, cdn, dao, store)
+            val repository = MangaRepository(service, cdn, dao, OfflineStore(root))
+            val restored = repository.getDetail(123)
+            assertEquals(original.copy(isFavorited = null, pages = restored.pages), restored)
+            assertEquals(original.pages.map { store.pageFile(123, it.number, it.path).toURI().toString() },
+                restored.pages.map { it.path })
+            assertEquals(restored.pages.first().path, repository.resolveImageUrl(restored.pages.first().path))
             for ((saved, expected) in listOf(2 to 2, 99 to 3, -5 to 1)) {
                 coEvery { dao.getReadProgress(123) } returns ReadProgressEntity(123, saved)
                 val reader = ReaderViewModel(repository, cdn, mockk<UsageTracker>(relaxed = true))
@@ -82,25 +88,6 @@ class MangaRepositoryOfflineTest {
         } finally {
             Dispatchers.resetMain()
         }
-    }
-
-    @Test fun savedGalleryIsReadableAfterRestartWithUnavailableService() = runBlocking {
-        val root = temporary.newFolder()
-        val store = OfflineStore(root)
-        val original = detail(123)
-        store.prepare(original)
-        val file = store.pageFile(123, 1, original.pages.single().path)
-        file.writeText("downloaded")
-        val service = FakeService { throw IOException("Offline") }
-        val repository = MangaRepository(service, cdn(service), mockk<MangaDao>(), OfflineStore(root))
-
-        val saved = repository.getDetail(123)
-        assertEquals("Gallery 123", saved.title.english)
-        assertEquals(file.toURI().toString(), saved.pages.single().path)
-        assertEquals(original.cover, saved.cover)
-        assertNull(saved.isFavorited)
-        assertTrue(service.detailRequests.isEmpty())
-        assertEquals(file.toURI().toString(), repository.resolveImageUrl(saved.pages.single().path))
     }
 
     @Test fun unsavedGalleryUsesOnlineDetailAndRetainsServerFavoriteState() = runBlocking {

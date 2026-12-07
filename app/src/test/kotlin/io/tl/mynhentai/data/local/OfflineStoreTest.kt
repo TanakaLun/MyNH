@@ -46,7 +46,6 @@ class OfflineStoreTest {
         val saved = restored.getDetail(original.id)!!
         assertEquals(original.copy(isFavorited = null, pages = saved.pages), saved)
         assertEquals(page.toURI().toString(), saved.pages[0].path)
-        assertEquals(original.cover, saved.cover)
         val gallery = restored.galleries.first().single()
         assertTrue(gallery.isComplete)
         assertEquals(2, gallery.cachedPages)
@@ -54,11 +53,18 @@ class OfflineStoreTest {
         assertEquals(page.toURI().toString(), gallery.coverPath)
     }
 
-    @Test fun partialDownloadKeepsMissingPageNetworkPathAndSurvivesPrepare() = runBlocking {
+    @Test fun incompletePagesStayOnlineAndCompletedPageSurvivesPrepare() = runBlocking {
         val store = OfflineStore(temporary.newFolder())
         val original = detail()
         store.prepare(original)
         val local = store.pageFile(original.id, 1, original.pages[0].path)
+        File(local.parentFile, local.name + ".part").writeText("unfinished")
+        store.pageFile(original.id, 2, original.pages[1].path).createNewFile()
+        val incomplete = store.galleries.first().single()
+        assertEquals(0, incomplete.cachedPages)
+        assertFalse(incomplete.isComplete)
+        assertEquals(original.pages, store.getDetail(original.id)!!.pages)
+        assertEquals(original.cover.path, incomplete.coverPath)
         local.writeText("downloaded bytes")
         val saved = store.getDetail(original.id)!!
         assertEquals(local.toURI().toString(), saved.pages[0].path)
@@ -71,20 +77,6 @@ class OfflineStoreTest {
         assertEquals(2, gallery.totalPages)
         local.delete()
         assertEquals(original.pages[0], store.getDetail(original.id)!!.pages[0])
-    }
-
-    @Test fun incompleteAndEmptyFilesAreNeverReadAsDownloadedPages() = runBlocking {
-        val store = OfflineStore(temporary.newFolder())
-        val original = detail()
-        store.prepare(original)
-        val first = store.pageFile(original.id, 1, original.pages[0].path)
-        File(first.parentFile, first.name + ".part").writeText("unfinished")
-        store.pageFile(original.id, 2, original.pages[1].path).createNewFile()
-        val gallery = store.galleries.first().single()
-        assertEquals(0, gallery.cachedPages)
-        assertFalse(gallery.isComplete)
-        assertEquals(original.pages, store.getDetail(original.id)!!.pages)
-        assertEquals(original.cover.path, gallery.coverPath)
     }
 
     @Test fun deletingOneGalleryRemovesItsFilesAndPreservesOtherDownloads() = runBlocking {
