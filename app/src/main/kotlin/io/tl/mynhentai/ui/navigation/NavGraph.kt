@@ -34,6 +34,8 @@ import io.tl.mynhentai.ui.components.NavbarItem
 import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import io.tl.mynhentai.ui.detail.DetailScreen
 import io.tl.mynhentai.ui.account.AccountScreen
+import io.tl.mynhentai.ui.about.AboutScreen
+import io.tl.mynhentai.ui.about.LicensesScreen
 import io.tl.mynhentai.ui.history.HistoryScreen
 import io.tl.mynhentai.ui.home.HomeScreen
 import io.tl.mynhentai.ui.library.LibraryScreen
@@ -235,6 +237,15 @@ fun MainNavGraph(
                 onOpenGallery = { navigator.push(AppRoute.Detail(it)) }
             )
         }
+        entry<AppRoute.About>(swipeDismiss = swipeDismiss) {
+            AboutScreen(
+                onBack = { navigator.pop() },
+                onLicensesClick = { navigator.push(AppRoute.Licenses) }
+            )
+        }
+        entry<AppRoute.Licenses>(swipeDismiss = swipeDismiss) {
+            LicensesScreen(onBack = { navigator.pop() })
+        }
     }
     }
 }
@@ -339,7 +350,8 @@ private fun MainTabs(navigator: Navigator, onBottomBarHeightChanged: (Int) -> Un
                     )
                     Routes.SETTINGS -> SettingsScreen(
                         bottomNavPadding = innerPadding.calculateBottomPadding(),
-                        onAccountClick = { navigator.push(AppRoute.Account) }
+                        onAccountClick = { navigator.push(AppRoute.Account) },
+                        onAboutClick = { navigator.push(AppRoute.About) }
                     )
                     else -> {}
                 }

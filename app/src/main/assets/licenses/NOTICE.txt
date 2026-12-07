@@ -1,0 +1,6 @@
+The About page and its background effects are adapted from the Miuix example app.
+https://github.com/compose-miuix-ui/miuix
+Copyright 2025-2026, compose-miuix-ui contributors
+Licensed under the Apache License, Version 2.0; see miuix-Apache-2.0.txt.
+Changes: Android and MyNH integration, application metadata, navigation, localization,
+and power-saving support.

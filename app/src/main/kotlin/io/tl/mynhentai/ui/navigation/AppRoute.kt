@@ -27,4 +27,10 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object Account : AppRoute
+
+    @Serializable
+    data object About : AppRoute
+
+    @Serializable
+    data object Licenses : AppRoute
 }

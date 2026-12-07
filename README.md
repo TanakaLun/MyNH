@@ -13,6 +13,10 @@
 
 ## CI 构建与版本号
 
+设置页底部的“关于”入口提供应用版本、项目源码、问题反馈和第三方开源许可。关于页布局与 OS2/OS3 动态背景移植自 Miuix 示例，点击顶部图标区域可调整背景效果；省电模式暂停背景动画。
+
+第三方许可使用 AboutLibraries 生成和解析。GitHub Actions 在构建前运行 `:app:exportLibraryDefinitions`，将依赖信息导出到 `app/build/generated/aboutLibraries/assets/aboutlibraries.json`，随后打包进 Debug 和 Release APK，并核对两份 APK 内的 JSON 与生成结果一致。工作流同时上传 JSON 供下载检查，生成文件不提交到源码仓库。
+
 每次推送或手动触发 GitHub Actions，CI 会运行离线、同步与下载测试，再构建 Debug 和 Release APK，并核对两个 APK 的版本名和版本号。产物名称包含语义版本、`versionCode` 和源码提交短 SHA。实机验收下载 Debug APK；CI 缓存其签名密钥以便后续覆盖安装，缓存被清理后需卸载旧验收包，卸载会清除应用数据。Release APK 尚未配置发布签名。
 
 根目录 `version.properties` 是版本来源，当前为 `versionName=1.0.0`、`versionCodeBase=239`。CI 的 `versionCode` 始终为 `239 + github.run_number`，发布时也不重置基数；重跑同一次工作流保持版本号。此前成功产物的版本号为 `239`，切换基数后会有一次正常跳号，例如下一次运行号为 `189` 时版本号为 `428`。普通推送和手动选择 `none` 都生成 `X.Y.Z-dev.CODE`，其中 `X.Y.Z` 指源码中当前的正式版本基准，不会预先提升到下一个版本，也不会改写源码。

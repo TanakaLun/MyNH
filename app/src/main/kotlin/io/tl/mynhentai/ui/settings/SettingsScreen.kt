@@ -95,6 +95,7 @@ private val languageLabels = mapOf(
 fun SettingsScreen(
     bottomNavPadding: Dp = 0.dp,
     onAccountClick: () -> Unit = {},
+    onAboutClick: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel()
 ) {
     val concurrency by viewModel.concurrency.collectAsState()
@@ -804,6 +805,18 @@ fun SettingsScreen(
                             onClick = { importLauncher.launch(arrayOf("*/*")) }
                         )
                     }
+                }
+            }
+
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    insideMargin = PaddingValues(0.dp)
+                ) {
+                    ArrowPreference(
+                        title = stringResource(R.string.about),
+                        onClick = onAboutClick
+                    )
                 }
             }
         }

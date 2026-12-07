@@ -14,6 +14,20 @@
     <string name="download_restored">已恢复中断的任务</string>
     <string name="download_timeout">后台下载达到 Android 时限，已停止。请重试以继续。</string>
     <string name="app_name">MyNH</string>
+    <string name="about">关于</string>
+    <string name="about_view_source">查看源码</string>
+    <string name="about_report_issue">反馈问题</string>
+    <string name="about_license">开源许可</string>
+    <string name="about_third_party_licenses">第三方开源许可</string>
+    <string name="about_licenses_error">无法加载第三方开源许可信息。</string>
+    <string name="about_miuix">使用 Miuix 构建</string>
+    <string name="about_miuix_summary">界面组件与关于页特效由 compose-miuix-ui 贡献者提供</string>
+    <string name="about_background_effect">背景效果</string>
+    <string name="about_effect_variant">效果样式</string>
+    <string name="about_dynamic_background">动态背景</string>
+    <string name="about_fullscreen_background">全屏背景</string>
+    <string name="about_background_settings">自定义背景效果</string>
+    <string name="about_version">v%1$s (%2$d)</string>
     <string name="search">搜索</string>
     <string name="sort">排序</string>
 
