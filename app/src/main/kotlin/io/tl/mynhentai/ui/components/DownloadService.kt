@@ -56,6 +56,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import org.koin.android.ext.android.get
+import org.koin.core.context.GlobalContext
 
 /** Journals own task state; this service only owns the currently executing jobs. */
 class DownloadService : Service() {
@@ -421,7 +422,7 @@ class DownloadService : Service() {
         fun restore(context: Context) {
             val app = context.applicationContext
             commands.launch { commandGate.withLock {
-                val store = app.get<DownloadTaskStore>()
+                val store = GlobalContext.get().get<DownloadTaskStore>()
                 if (store.resumable().isNotEmpty() && (liveService == null || liveService?.destroyed == true) && !startRequested) launch(app)
             } }
         }
@@ -430,7 +431,7 @@ class DownloadService : Service() {
             val app = context.applicationContext
             commands.launch { commandGate.withLock {
                 liveService?.let { service -> synchronized(service.lock) { service.jobs[taskId] } }?.join()
-                if (app.get<DownloadTaskStore>().retry(taskId)) launch(app, taskId)
+                if (GlobalContext.get().get<DownloadTaskStore>().retry(taskId)) launch(app, taskId)
             } }
         }
 
@@ -438,13 +439,13 @@ class DownloadService : Service() {
             val app = context.applicationContext
             commands.launch { commandGate.withLock {
                 val service = liveService
-                if (service != null) service.cancelTask(taskId) else app.get<DownloadTaskStore>().cancel(taskId)
+                if (service != null) service.cancelTask(taskId) else GlobalContext.get().get<DownloadTaskStore>().cancel(taskId)
             } }
         }
 
         suspend fun cancelCaches(context: Context, galleryId: Long? = null) = withContext(Dispatchers.IO) {
             commandGate.withLock {
-                val store = context.get<DownloadTaskStore>()
+                val store = GlobalContext.get().get<DownloadTaskStore>()
                 store.refresh()
                 val ids = store.tasks.value.filter { it.kind == DownloadKind.CACHE &&
                     (galleryId == null || it.galleryId == galleryId) }.map { it.id }
@@ -459,7 +460,7 @@ class DownloadService : Service() {
         fun remove(context: Context, taskId: String) {
             val app = context.applicationContext
             commands.launch { commandGate.withLock {
-                val store = app.get<DownloadTaskStore>()
+                val store = GlobalContext.get().get<DownloadTaskStore>()
                 val task = store.get(taskId) ?: return@withLock
                 if (task.resumable) return@withLock
                 liveService?.let { service -> synchronized(service.lock) { service.jobs[taskId] } }?.join()
@@ -470,14 +471,14 @@ class DownloadService : Service() {
                     }
                 }
                 store.remove(taskId)
-                app.get<DownloadStateHolder>().dismissError(taskId)
+                GlobalContext.get().get<DownloadStateHolder>().dismissError(taskId)
             } }
         }
 
         fun startDownload(context: Context, pages: List<Pair<Int, String>>, galleryId: Long, title: String, targetDir: String) {
             val app = context.applicationContext
             commands.launch { commandGate.withLock {
-                val task = app.get<DownloadTaskStore>().enqueue(DownloadKind.DOWNLOAD, galleryId, title, pages, targetDir = targetDir)
+                val task = GlobalContext.get().get<DownloadTaskStore>().enqueue(DownloadKind.DOWNLOAD, galleryId, title, pages, targetDir = targetDir)
                 if (task.resumable) launch(app, task.id)
             } }
         }
@@ -485,8 +486,8 @@ class DownloadService : Service() {
         fun startCache(context: Context, pages: List<Pair<Int, String>>, galleryId: Long, title: String) {
             val app = context.applicationContext
             commands.launch { commandGate.withLock {
-                val task = app.get<DownloadTaskStore>().enqueue(DownloadKind.CACHE, galleryId, title, pages,
-                    directory = app.get<OfflineStore>().directory(galleryId).absolutePath)
+                val task = GlobalContext.get().get<DownloadTaskStore>().enqueue(DownloadKind.CACHE, galleryId, title, pages,
+                    directory = GlobalContext.get().get<OfflineStore>().directory(galleryId).absolutePath)
                 if (task.resumable) launch(app, task.id)
             } }
         }
@@ -495,7 +496,7 @@ class DownloadService : Service() {
         fun startArchive(context: Context, url: String, galleryId: Long, title: String, targetDir: String, format: String) {
             val app = context.applicationContext
             commands.launch { commandGate.withLock {
-                val task = app.get<DownloadTaskStore>().enqueue(DownloadKind.ARCHIVE, galleryId, title, emptyList(),
+                val task = GlobalContext.get().get<DownloadTaskStore>().enqueue(DownloadKind.ARCHIVE, galleryId, title, emptyList(),
                     targetDir = targetDir, archiveFormat = format.takeIf { it == "zip" } ?: "cbz")
                 if (task.resumable) launch(app, task.id)
             } }
