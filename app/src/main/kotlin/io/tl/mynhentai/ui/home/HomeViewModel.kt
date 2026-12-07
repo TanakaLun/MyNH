@@ -36,15 +36,15 @@ class HomeViewModel(
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     init {
-        loadPage(1)
         viewModelScope.launch {
             try {
                 repository.refreshCdn()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // best-effort CDN refresh
+                // Best effort: a cached server list may already be available.
             }
+            loadPage(1)
         }
     }
 

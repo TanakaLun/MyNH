@@ -12,6 +12,7 @@ import io.tl.mynhentai.data.api.CdnRepository
 import io.tl.mynhentai.data.api.AccountService
 import io.tl.mynhentai.data.api.AuthInterceptor
 import io.tl.mynhentai.data.api.MangaService
+import io.tl.mynhentai.data.api.RateLimitInterceptor
 import io.tl.mynhentai.data.local.AccountStore
 import io.tl.mynhentai.data.local.MangaDatabase
 import io.tl.mynhentai.data.local.BackupHelper
@@ -64,6 +65,7 @@ val networkModule = module {
                         .build()
                 )
             }
+            .addInterceptor(RateLimitInterceptor())
             .addInterceptor(HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.BODY
                 redactHeader("Authorization")
@@ -85,13 +87,20 @@ val networkModule = module {
 
     single { get<retrofit2.Retrofit>().create(MangaService::class.java) }
     single { get<retrofit2.Retrofit>().create(AccountService::class.java) }
-    single { CdnRepository(get()) }
+    single { CdnRepository(get(), get()) }
 }
 
 val imageModule = module {
     single<ImageLoader> {
         val ctx: Context = androidContext()
-        val client: OkHttpClient = get()
+        // Image traffic gets its own dispatcher: the API client allows 20 parallel calls per
+        // host, which is far too aggressive for CDN pages and thumbnails.
+        val client: OkHttpClient = get<OkHttpClient>().newBuilder()
+            .dispatcher(Dispatcher().apply {
+                maxRequestsPerHost = 6
+                maxRequests = 24
+            })
+            .build()
         val memCache = MemoryCache.Builder(ctx)
             .maxSizePercent(0.25)
             .build()

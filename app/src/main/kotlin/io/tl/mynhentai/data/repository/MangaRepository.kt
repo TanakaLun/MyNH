@@ -42,6 +42,8 @@ class MangaRepository(
 
     suspend fun refreshCdn() = cdnRepository.refresh()
 
+    suspend fun ensureCdnLoaded() = cdnRepository.ensureLoaded()
+
     fun resolveThumbnailUrl(path: String): String = cdnRepository.resolveThumbnailUrl(path)
 
     fun resolveImageUrl(path: String): String = cdnRepository.resolveImageUrl(path)

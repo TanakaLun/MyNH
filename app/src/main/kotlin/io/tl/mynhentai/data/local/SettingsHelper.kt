@@ -26,7 +26,7 @@ class SettingsHelper(private val appContext: Context, private val offlineStore: 
     private val json = Json { ignoreUnknownKeys = true }
 
     var maxConcurrency: Int
-        get() = prefs.getInt(KEY_CONCURRENCY, 10)
+        get() = prefs.getInt(KEY_CONCURRENCY, DEFAULT_MAX_CONCURRENCY)
         set(value) {
             prefs.edit().putInt(KEY_CONCURRENCY, value).apply()
         }
@@ -203,6 +203,13 @@ class SettingsHelper(private val appContext: Context, private val offlineStore: 
             prefs.edit().putString(KEY_ACCOUNT_PROFILE, value).apply()
         }
 
+    /** Last successfully fetched `/api/v2/cdn` payload, so cold starts never guess CDN hosts. */
+    var cdnConfigJson: String
+        get() = prefs.getString(KEY_CDN_CONFIG, "") ?: ""
+        set(value) {
+            prefs.edit().putString(KEY_CDN_CONFIG, value).apply()
+        }
+
     var accountLastSyncAt: Long
         get() = prefs.getLong(KEY_ACCOUNT_LAST_SYNC, 0L)
         set(value) {
@@ -355,6 +362,7 @@ class SettingsHelper(private val appContext: Context, private val offlineStore: 
     companion object {
         const val PREFS_NAME = "mynhentai_settings"
         const val KEY_CONCURRENCY = "max_concurrency"
+        const val DEFAULT_MAX_CONCURRENCY = 4
 
         const val DOWNLOAD_NOTIFY_DISABLED = 0
         const val DOWNLOAD_NOTIFY_NORMAL = 1
@@ -384,6 +392,7 @@ class SettingsHelper(private val appContext: Context, private val offlineStore: 
         private const val KEY_BLACKLIST_SYNC = "blacklist_sync_enabled"
         private const val KEY_DOWNLOAD_NOTIFICATION_MODE = "download_notification_mode"
         private const val KEY_READER_PAGE_ANIMATION = "reader_page_animation"
+        private const val KEY_CDN_CONFIG = "cdn_config"
         private const val DEFAULT_READER_PAGE_ANIMATION = "Scroll"
         private const val KEY_ACCOUNT_PROFILE = "account_profile"
         private const val KEY_ACCOUNT_LAST_SYNC = "account_last_sync_at"

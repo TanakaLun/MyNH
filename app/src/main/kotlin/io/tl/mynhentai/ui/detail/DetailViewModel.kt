@@ -73,6 +73,7 @@ class DetailViewModel(
         viewModelScope.launch {
             _uiState.value = DetailUiState.Loading
             try {
+                repository.ensureCdnLoaded()
                 val detail = repository.getDetail(id)
                 var isFav = repository.isFavorite(id).first()
                 val serverFav = detail.isFavorited

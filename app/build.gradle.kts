@@ -17,8 +17,8 @@ android {
         applicationId = "io.tl.mynhentai"
         minSdk = 33
         targetSdk = 37
-        versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(51)
-        versionName = "turimun"
+        versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(52)
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

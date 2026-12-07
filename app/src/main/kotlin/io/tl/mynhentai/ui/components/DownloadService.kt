@@ -85,7 +85,7 @@ class DownloadService : Service() {
         holder = get()
         settings = get()
         semaphore = Semaphore(getSharedPreferences(SettingsHelper.PREFS_NAME, MODE_PRIVATE)
-            .getInt(SettingsHelper.KEY_CONCURRENCY, 10).coerceIn(1, 30))
+            .getInt(SettingsHelper.KEY_CONCURRENCY, SettingsHelper.DEFAULT_MAX_CONCURRENCY).coerceIn(1, 30))
         wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:download")
             .apply { setReferenceCounted(false) }

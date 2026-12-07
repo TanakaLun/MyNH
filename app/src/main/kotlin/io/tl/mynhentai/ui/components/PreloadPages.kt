@@ -18,7 +18,7 @@ fun PreloadPages(
     val context = androidx.compose.ui.platform.LocalContext.current
     val imageLoader: ImageLoader = koinInject()
     LaunchedEffect(currentPage) {
-        val preloadCount = 5
+        val preloadCount = 3
         val start = currentPage.coerceAtMost(pages.size - 1)
         val end = (currentPage + preloadCount).coerceAtMost(pages.size)
         for (i in start until end) {

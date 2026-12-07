@@ -53,6 +53,7 @@ class SearchResultsViewModel(
         viewModelScope.launch {
             _uiState.value = SearchUiState.Loading
             try {
+                repository.ensureCdnLoaded()
                 val sort = _currentSort.value
                 val finalQuery = if (settings.languageFilterEnabled && settings.languageFilter.isNotBlank()) {
                     "$query language:${settings.languageFilter}"

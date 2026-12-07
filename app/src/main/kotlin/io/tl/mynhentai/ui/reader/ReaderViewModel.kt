@@ -45,6 +45,7 @@ class ReaderViewModel(
         viewModelScope.launch {
             _uiState.value = ReaderUiState.Loading
             try {
+                repository.ensureCdnLoaded()
                 val detail = repository.getDetail(id)
                 val savedProgress = repository.getReadProgress(id)
                 _uiState.value = ReaderUiState.Success(

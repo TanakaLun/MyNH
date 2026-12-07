@@ -79,12 +79,14 @@ fun DownloadDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                AppDialogButton(
-                    text = stringResource(R.string.download_pages_zip),
-                    onClick = { onDownload(filename, DownloadManager.defaultDownloadPath) },
-                    modifier = Modifier.weight(1f),
-                    primary = true
-                )
+                if (!archiveAvailable) {
+                    AppDialogButton(
+                        text = stringResource(R.string.download_pages_zip),
+                        onClick = { onDownload(filename, DownloadManager.defaultDownloadPath) },
+                        modifier = Modifier.weight(1f),
+                        primary = true
+                    )
+                }
                 AppDialogButton(
                     text = stringResource(R.string.cache_download),
                     onClick = { onCache() },
