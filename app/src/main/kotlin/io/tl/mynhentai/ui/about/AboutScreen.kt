@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalUriHandler
@@ -51,9 +52,12 @@ import io.tl.mynhentai.data.local.PowerSaveModeTracker
 import io.tl.mynhentai.ui.about.effect.BgEffectBackground
 import io.tl.mynhentai.ui.components.AppBackNavigationIcon
 import io.tl.mynhentai.ui.components.BlurredBar
+import io.tl.mynhentai.ui.components.LocalSurfaceEffect
+import io.tl.mynhentai.ui.components.SurfaceEffect
 import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import org.koin.compose.koinInject
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -64,6 +68,7 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -74,6 +79,11 @@ private const val MIUIX_URL = "https://github.com/compose-miuix-ui/miuix"
 @Composable
 fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
     val listState = rememberLazyListState()
+    val scrollBehavior = MiuixScrollBehavior()
+    val contentUnderTopBar by remember(listState) {
+        derivedStateOf { listState.canScrollBackward }
+    }
+    val glassStyle = LocalSurfaceEffect.current == SurfaceEffect.GLASS
     val scrollProgress by remember {
         derivedStateOf {
             if (listState.firstVisibleItemIndex > 0) {
@@ -104,16 +114,34 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
 
     Scaffold(
         topBar = {
-            BlurredBar(backdrop = backdrop, blurEnabled = collapsed) {
-                TopAppBar(
+            if (glassStyle) {
+                // Like the example, let the glass bar supply the button's backdrop and
+                // animated material as soon as content scrolls underneath the bar.
+                GlassTopAppBar(
                     title = stringResource(R.string.about),
+                    isContentScrolled = contentUnderTopBar,
                     expandable = false,
-                    titleColor = MiuixTheme.colorScheme.onSurface.copy(alpha = titleAlpha),
-                    color = if (collapsed && backdrop == null) MiuixTheme.colorScheme.surface else Color.Transparent,
+                    backdrop = backdrop,
+                    progressiveBlur = backdrop != null,
+                    scrollBehavior = scrollBehavior,
+                    titleAlpha = { titleAlpha },
                     navigationIcon = {
                         AppBackNavigationIcon(onClick = onBack)
                     }
                 )
+            } else {
+                BlurredBar(backdrop = backdrop, blurEnabled = collapsed) {
+                    TopAppBar(
+                        title = stringResource(R.string.about),
+                        expandable = false,
+                        scrollBehavior = scrollBehavior,
+                        titleColor = MiuixTheme.colorScheme.onSurface.copy(alpha = titleAlpha),
+                        color = if (collapsed && backdrop == null) MiuixTheme.colorScheme.surface else Color.Transparent,
+                        navigationIcon = {
+                            AppBackNavigationIcon(onClick = onBack)
+                        }
+                    )
+                }
             }
         }
     ) { innerPadding ->
@@ -189,7 +217,9 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
 
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize().scrollEndHaptic(),
+                        modifier = Modifier.fillMaxSize()
+                            .nestedScroll(scrollBehavior.nestedScrollConnection)
+                            .scrollEndHaptic(),
                         contentPadding = PaddingValues(top = innerPadding.calculateTopPadding())
                     ) {
                         item(key = "logoSpacer") {
