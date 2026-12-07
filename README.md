@@ -13,7 +13,7 @@
 
 ## CI 构建与版本号
 
-设置页底部的“关于”入口提供应用版本、项目源码、问题反馈和第三方开源许可。关于页布局与 OS2/OS3 动态背景移植自 Miuix 示例，点击顶部图标区域可调整背景效果；省电模式暂停背景动画。
+设置页底部的“关于”入口提供应用版本、项目源码、问题反馈和第三方开源许可。关于页布局与动态背景移植自 Miuix 示例，固定使用默认的 OS3 全屏动态效果；顶部 N 标志与应用名使用示例相同的 foreground 材料，省电模式暂停背景动画。
 
 第三方许可使用 AboutLibraries 生成和解析。GitHub Actions 在构建前运行 `:app:exportLibraryDefinitions`，将依赖信息导出到 `app/build/generated/aboutLibraries/assets/aboutlibraries.json`，随后打包进 Debug 和 Release APK，并核对两份 APK 内的 JSON 与生成结果一致。工作流同时上传 JSON 供下载检查，生成文件不提交到源码仓库。
 

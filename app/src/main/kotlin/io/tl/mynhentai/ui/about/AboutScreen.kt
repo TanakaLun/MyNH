@@ -6,20 +6,15 @@ package io.tl.mynhentai.ui.about
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,19 +25,19 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -54,9 +49,7 @@ import io.tl.mynhentai.BuildConfig
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.local.PowerSaveModeTracker
 import io.tl.mynhentai.ui.about.effect.BgEffectBackground
-import io.tl.mynhentai.ui.components.AppBottomSheet
-import io.tl.mynhentai.ui.components.AppDropdownPreference
-import io.tl.mynhentai.ui.components.AppIconButton
+import io.tl.mynhentai.ui.components.AppBackNavigationIcon
 import io.tl.mynhentai.ui.components.BlurredBar
 import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import org.koin.compose.koinInject
@@ -64,13 +57,14 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.blur.BlendColorEntry
+import top.yukonga.miuix.kmp.blur.BlurBlendMode
+import top.yukonga.miuix.kmp.blur.BlurDefaults
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassCard
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
@@ -100,14 +94,12 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
         label = "aboutTitle"
     )
     val backdrop = rememberSurfaceBackdrop()
+    // Foreground materials sample only the background, never the logo or text themselves.
+    val foregroundBackdrop = rememberSurfaceBackdrop()
+    val foregroundMaterial = aboutForegroundMaterial(foregroundBackdrop)
     val uriHandler = LocalUriHandler.current
     val powerSaveModeTracker: PowerSaveModeTracker = koinInject()
     val powerSaveMode by powerSaveModeTracker.isPowerSaveMode.collectAsState()
-    val shaderSupported = isRuntimeShaderSupported()
-    var dynamicBackground by rememberSaveable { mutableStateOf(true) }
-    var fullScreenBackground by rememberSaveable { mutableStateOf(true) }
-    var os3Effect by rememberSaveable { mutableStateOf(true) }
-    var showBackgroundSettings by rememberSaveable { mutableStateOf(false) }
     val logoHeightPx = remember { mutableIntStateOf(0) }
 
     Scaffold(
@@ -119,20 +111,17 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
                     titleColor = MiuixTheme.colorScheme.onSurface.copy(alpha = titleAlpha),
                     color = if (collapsed && backdrop == null) MiuixTheme.colorScheme.surface else Color.Transparent,
                     navigationIcon = {
-                        AppIconButton(
-                            onClick = onBack,
-                            icon = MiuixIcons.Back,
-                            contentDescription = stringResource(R.string.back)
-                        )
+                        AppBackNavigationIcon(onClick = onBack)
                     }
                 )
             }
         }
     ) { innerPadding ->
         BgEffectBackground(
-            dynamicBackground = dynamicBackground && !powerSaveMode,
-            isOs3Effect = os3Effect,
-            isFullSize = fullScreenBackground,
+            dynamicBackground = !powerSaveMode,
+            isOs3Effect = true,
+            isFullSize = true,
+            bgModifier = if (foregroundBackdrop != null) Modifier.layerBackdrop(foregroundBackdrop) else Modifier,
             modifier = Modifier.fillMaxSize()
                 .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
             alpha = { 1f - scrollProgress }
@@ -145,8 +134,8 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
                             .padding(top = innerPadding.calculateTopPadding() + 92.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
+                        val logoColor = MiuixTheme.colorScheme.onBackground
+                        Canvas(
                             modifier = Modifier.size(88.dp)
                                 .graphicsLayer {
                                     val progress = ((scrollProgress - 0.35f) / 0.15f).coerceIn(0f, 1f)
@@ -154,13 +143,22 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
                                     scaleX = 1f - progress * 0.05f
                                     scaleY = scaleX
                                 }
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(MiuixTheme.colorScheme.primary)
+                                .then(foregroundMaterial)
                         ) {
-                            Image(
-                                painter = painterResource(R.drawable.ic_launcher_foreground),
-                                contentDescription = null,
-                                modifier = Modifier.size(88.dp)
+                            val n = Path().apply {
+                                moveTo(size.width * 0.23f, size.height * 0.78f)
+                                lineTo(size.width * 0.23f, size.height * 0.22f)
+                                lineTo(size.width * 0.77f, size.height * 0.78f)
+                                lineTo(size.width * 0.77f, size.height * 0.22f)
+                            }
+                            drawPath(
+                                path = n,
+                                color = logoColor,
+                                style = Stroke(
+                                    width = size.minDimension * 0.16f,
+                                    cap = StrokeCap.Round,
+                                    join = StrokeJoin.Round
+                                )
                             )
                         }
                         Text(
@@ -173,7 +171,7 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
                                 alpha = 1f - progress
                                 scaleX = 1f - progress * 0.05f
                                 scaleY = scaleX
-                            }
+                            }.then(foregroundMaterial)
                         )
                         Text(
                             text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
@@ -202,12 +200,6 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
                                         val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
                                         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                                     }
-                                    .clickable(
-                                        enabled = shaderSupported,
-                                        onClickLabel = stringResource(R.string.about_background_settings),
-                                        indication = null,
-                                        interactionSource = null
-                                    ) { showBackgroundSettings = true }
                             )
                         }
                         item(key = "about") {
@@ -254,35 +246,36 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
             }
         }
     }
+}
 
-    AppBottomSheet(
-        show = showBackgroundSettings,
-        title = stringResource(R.string.about_background_effect),
-        onDismissRequest = { showBackgroundSettings = false },
-        backdrop = null
-    ) {
-        Column {
-            AppDropdownPreference(
-                title = stringResource(R.string.about_effect_variant),
-                items = listOf("OS2", "OS3"),
-                selectedIndex = if (os3Effect) 1 else 0,
-                onSelectedIndexChange = { os3Effect = it == 1 },
-                backdrop = null
+/** The example's foreground blur: the drawn content masks the blended background texture. */
+@Composable
+private fun aboutForegroundMaterial(backdrop: LayerBackdrop?): Modifier {
+    if (backdrop == null) return Modifier
+    val dark = isSystemInDarkTheme()
+    val blendColors = remember(dark) {
+        if (dark) {
+            listOf(
+                BlendColorEntry(Color(0xe6a1a1a1), BlurBlendMode.ColorDodge),
+                BlendColorEntry(Color(0x4de6e6e6), BlurBlendMode.LinearLight),
+                BlendColorEntry(Color(0xff1af500), BlurBlendMode.Lab)
             )
-            SwitchPreference(
-                title = stringResource(R.string.about_dynamic_background),
-                checked = dynamicBackground,
-                enabled = !powerSaveMode,
-                onCheckedChange = { dynamicBackground = it }
+        } else {
+            listOf(
+                BlendColorEntry(Color(0xcc4a4a4a), BlurBlendMode.ColorBurn),
+                BlendColorEntry(Color(0xff4f4f4f), BlurBlendMode.LinearLight),
+                BlendColorEntry(Color(0xff1af200), BlurBlendMode.Lab)
             )
-            SwitchPreference(
-                title = stringResource(R.string.about_fullscreen_background),
-                checked = fullScreenBackground,
-                onCheckedChange = { fullScreenBackground = it }
-            )
-            Spacer(Modifier.height(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()))
         }
     }
+    return Modifier.textureBlur(
+        backdrop = backdrop,
+        shape = RoundedCornerShape(16.dp),
+        blurRadius = 100f,
+        noiseCoefficient = BlurDefaults.NoiseCoefficient,
+        colors = BlurDefaults.blurColors(blendColors = blendColors),
+        contentBlendMode = BlendMode.DstIn
+    )
 }
 
 @Composable

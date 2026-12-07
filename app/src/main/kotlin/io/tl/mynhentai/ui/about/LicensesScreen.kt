@@ -24,7 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mikepenz.aboutlibraries.Libs
 import io.tl.mynhentai.R
-import io.tl.mynhentai.ui.components.AppIconButton
+import io.tl.mynhentai.ui.components.AppBackNavigationIcon
 import io.tl.mynhentai.ui.components.AppTopBar
 import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import kotlinx.coroutines.CancellationException
@@ -36,8 +36,6 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -68,11 +66,7 @@ fun LicensesScreen(onBack: () -> Unit) {
                 backdrop = backdrop,
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    AppIconButton(
-                        onClick = onBack,
-                        icon = MiuixIcons.Back,
-                        contentDescription = stringResource(R.string.back)
-                    )
+                    AppBackNavigationIcon(onClick = onBack)
                 }
             )
         }
