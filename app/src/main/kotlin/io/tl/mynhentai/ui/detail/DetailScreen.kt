@@ -60,6 +60,11 @@ import io.tl.mynhentai.ui.components.TagChip
 import io.tl.mynhentai.ui.components.AppDialog
 import io.tl.mynhentai.ui.components.AppDialogButton
 import io.tl.mynhentai.ui.components.AppIconButton
+import io.tl.mynhentai.ui.components.MangaCoverPreview
+import io.tl.mynhentai.ui.components.mangaCoverPreview
+import io.tl.mynhentai.ui.components.mangaCoverTransition
+import io.tl.mynhentai.ui.components.mangaDetailCoverTransition
+import io.tl.mynhentai.ui.components.rememberMangaCoverSource
 import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -95,6 +100,7 @@ fun DetailScreen(
     onItemClick: (Long) -> Unit,
     viewModel: DetailViewModel = koinViewModel()
 ) {
+    val preview = mangaCoverPreview(galleryId)
     val uiState by viewModel.uiState.collectAsState()
     val related by viewModel.related.collectAsState()
     val archiveAvailable by viewModel.archiveAvailable.collectAsState()
@@ -244,70 +250,54 @@ fun DetailScreen(
                     if (backdrop != null) Modifier.layerBackdrop(backdrop)
                     else Modifier
                 )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
+                    .scrollEndHaptic()
+                    .verticalScroll(rememberScrollState())
             ) {
-                when (val state = uiState) {
-                    is DetailUiState.Loading -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            InfiniteProgressIndicator()
-                        }
+                Column(
+                    modifier = Modifier.padding(
+                        top = innerPadding.calculateTopPadding(),
+                        bottom = 12.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    val detail = (uiState as? DetailUiState.Success)?.detail
+                    if (detail != null || preview != null) {
+                        DetailHeader(
+                            galleryId = galleryId,
+                            imageUrl = detail?.let { viewModel.resolveThumbnailUrl(it.cover.path) }
+                                ?: preview!!.imageUrl,
+                            width = detail?.cover?.width ?: preview!!.width,
+                            height = detail?.cover?.height ?: preview!!.height,
+                            title = detail?.let { it.title.pretty ?: it.title.english ?: "Untitled" }
+                                ?: preview!!.title,
+                            preview = preview,
+                            pageSummary = detail?.let {
+                                stringResource(R.string.pages_favorites_format, it.numPages, it.numFavorites)
+                            }
+                        )
                     }
-    
-                    is DetailUiState.Success -> {
-                        val detail = state.detail
-                        val shape = RoundedCornerShape(12.dp)
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
-                                .scrollEndHaptic()
-                                .verticalScroll(rememberScrollState()),
-                        ) {
-                    Column(
-                        modifier = Modifier.padding(
-                            top = innerPadding.calculateTopPadding(),
-                            bottom = 12.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        AsyncImage(
-                                    model = viewModel.resolveThumbnailUrl(detail.cover.path),
-                                    contentDescription = null,
+
+                    when (val state = uiState) {
+                        is DetailUiState.Loading -> {
+                            if (preview != null) {
+                                Box(
                                     modifier = Modifier
-                                        .width(120.dp)
-                                        .aspectRatio(
-                                            if (detail.cover.width > 0) detail.cover.width.toFloat() / detail.cover.height
-                                            else 0.7f
-                                        )
-                                        .clip(shape),
-                                    contentScale = ContentScale.Crop
-                                )
-        
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        .fillMaxWidth()
+                                        .padding(vertical = 48.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = detail.title.pretty ?: detail.title.english ?: "Untitled",
-                                        style = MiuixTheme.textStyles.title3
-                                    )
-        
-                                    Text(
-                                        text = stringResource(R.string.pages_favorites_format, detail.numPages, detail.numFavorites),
-                                        style = MiuixTheme.textStyles.body1,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                    )
+                                    InfiniteProgressIndicator()
                                 }
                             }
-        
+                        }
+
+                        is DetailUiState.Success -> {
+                            val detail = state.detail
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -436,7 +426,6 @@ fun DetailScreen(
                                     }
                                 }
                             }
-                        }
 
                         if (related.isNotEmpty()) {
                             SmallTitle(text = stringResource(R.string.related_galleries))
@@ -460,12 +449,65 @@ fun DetailScreen(
                                 }
                             }
                         }
+                        }
+
+                        is DetailUiState.Error -> Unit
                     }
                 }
-
-                is DetailUiState.Error -> {
-                    Box(modifier = Modifier.fillMaxSize())
+            }
+            if (uiState is DetailUiState.Loading && preview == null) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    InfiniteProgressIndicator()
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailHeader(
+    galleryId: Long,
+    imageUrl: String,
+    width: Int,
+    height: Int,
+    title: String,
+    preview: MangaCoverPreview?,
+    pageSummary: String?
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        AsyncImage(
+            model = imageUrl,
+            placeholder = preview?.painter,
+            contentDescription = title,
+            modifier = Modifier
+                .width(120.dp)
+                .aspectRatio(if (width > 0 && height > 0) width.toFloat() / height else 0.7f)
+                .mangaDetailCoverTransition(galleryId)
+                .clip(RoundedCornerShape(12.dp)),
+            contentScale = ContentScale.Crop
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = title,
+                style = MiuixTheme.textStyles.title3
+            )
+            if (pageSummary != null) {
+                Text(
+                    text = pageSummary,
+                    style = MiuixTheme.textStyles.body1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                )
             }
         }
     }
@@ -477,25 +519,37 @@ private fun RelatedMangaItem(
     imageUrl: String,
     onClick: () -> Unit,
 ) {
+    val source = rememberMangaCoverSource(
+        galleryId = manga.id,
+        imageUrl = imageUrl,
+        width = manga.thumbnailWidth,
+        height = manga.thumbnailHeight,
+        title = manga.englishTitle ?: manga.japaneseTitle ?: stringResource(R.string.untitled)
+    )
     Column(
         modifier = Modifier
             .width(104.dp)
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .clickable {
+                source.prepare()
+                onClick()
+            }
     ) {
         AsyncImage(
             model = imageUrl,
             contentDescription = manga.englishTitle ?: manga.japaneseTitle,
             contentScale = ContentScale.Crop,
+            onSuccess = source::onSuccess,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(
-                    if (manga.thumbnailWidth > 0) {
+                    if (manga.thumbnailWidth > 0 && manga.thumbnailHeight > 0) {
                         manga.thumbnailWidth.toFloat() / manga.thumbnailHeight
                     } else {
                         0.7f
                     }
                 )
+                .mangaCoverTransition(source)
                 .clip(RoundedCornerShape(12.dp))
         )
         Text(

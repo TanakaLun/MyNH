@@ -30,6 +30,7 @@ import io.tl.mynhentai.R
 import io.tl.mynhentai.data.local.SettingsHelper
 import io.tl.mynhentai.ui.components.AppNavigationBar
 import io.tl.mynhentai.ui.components.DownloadOverlayRoot
+import io.tl.mynhentai.ui.components.MangaCoverTransitionHost
 import io.tl.mynhentai.ui.components.NavbarItem
 import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import io.tl.mynhentai.ui.detail.DetailScreen
@@ -189,6 +190,7 @@ fun MainNavGraph(
     }
 
     DownloadOverlayRoot(bottomClearance = overlayBottomClearance) {
+    MangaCoverTransitionHost(routes = backStack.toList(), enabled = backAnimStyle != "none") {
     NavDisplay(
         backStack = backStack,
         onBack = { navigator.pop() },
@@ -246,6 +248,7 @@ fun MainNavGraph(
         entry<AppRoute.Licenses>(swipeDismiss = swipeDismiss) {
             LicensesScreen(onBack = { navigator.pop() })
         }
+    }
     }
     }
 }
