@@ -81,6 +81,12 @@ jobs:
             -storepass android -keypass android -alias androiddebugkey \
             -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 10000
 
+      - name: Generate third-party license metadata
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:exportLibraryDefinitions --console=plain
+          jq -e '.libraries | length > 0' app/build/generated/aboutLibraries/assets/aboutlibraries.json
+
       - name: Test and build APKs
         run: |
           chmod +x gradlew
@@ -99,6 +105,33 @@ jobs:
             jq -e --arg name "$EXPECTED_VERSION_NAME" --argjson code "$EXPECTED_VERSION_CODE" \
               '.elements | length > 0 and all(.[]; .versionName == $name and .versionCode == $code)' "$metadata"
           done
+
+      - name: Verify packaged license metadata
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          expected = json.loads(Path("app/build/generated/aboutLibraries/assets/aboutlibraries.json").read_text())
+          for variant in ("debug", "release"):
+              apks = list(Path(f"app/build/outputs/apk/{variant}").glob("*.apk"))
+              if not apks:
+                  raise SystemExit(f"No {variant} APK found")
+              for apk in apks:
+                  with ZipFile(apk) as archive:
+                      actual = json.loads(archive.read("assets/aboutlibraries.json"))
+                  if actual != expected or not actual.get("libraries"):
+                      raise SystemExit(f"Invalid third-party license metadata in {apk}")
+                  print(f"{apk.name}: {len(actual['libraries'])} libraries packaged")
+          PY
+
+      - name: Upload third-party license metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: licenses-${{ steps.version.outputs.name }}-code${{ steps.version.outputs.code }}-${{ steps.source.outputs.short_sha }}
+          path: app/build/generated/aboutLibraries/assets/aboutlibraries.json
+          if-no-files-found: error
 
       - name: Upload acceptance APK
         uses: actions/upload-artifact@v4

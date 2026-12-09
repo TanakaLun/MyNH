@@ -43,15 +43,25 @@ fun MangaListItem(
     modifier: Modifier = Modifier
 ) {
     val language = TagHelper.getLanguage(manga.tagIds)
+    val source = rememberMangaCoverSource(
+        galleryId = manga.id,
+        imageUrl = imageUrl,
+        width = manga.thumbnailWidth,
+        height = manga.thumbnailHeight,
+        title = manga.englishTitle ?: manga.japaneseTitle ?: stringResource(R.string.untitled)
+    )
 
     Card(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = 8.dp,
         insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp),
-        onClick = onItemClick,
+        onClick = {
+            source.prepare()
+            onItemClick()
+        },
         onLongPress = onLongClick
     ) {
-        MangaListItemContent(manga, imageUrl, language, isSelected)
+        MangaListItemContent(manga, imageUrl, language, isSelected, source)
     }
 }
 
@@ -60,7 +70,8 @@ private fun MangaListItemContent(
     manga: MangaSummary,
     imageUrl: String,
     language: String?,
-    isSelected: Boolean
+    isSelected: Boolean,
+    source: MangaCoverSource
 ) {
     Row(
         modifier = Modifier.padding(8.dp),
@@ -73,11 +84,13 @@ private fun MangaListItemContent(
                 modifier = Modifier
                     .width(100.dp)
                     .aspectRatio(
-                        if (manga.thumbnailWidth > 0) manga.thumbnailWidth.toFloat() / manga.thumbnailHeight
+                        if (manga.thumbnailWidth > 0 && manga.thumbnailHeight > 0) manga.thumbnailWidth.toFloat() / manga.thumbnailHeight
                         else 0.7f
                     )
+                    .mangaCoverTransition(source)
                     .clip(cardShape),
-                contentScale = ContentScale.Crop
+                contentScale = ContentScale.Crop,
+                onSuccess = source::onSuccess
             )
 
             if (isSelected) {
@@ -85,7 +98,7 @@ private fun MangaListItemContent(
                     modifier = Modifier
                         .width(100.dp)
                         .aspectRatio(
-                            if (manga.thumbnailWidth > 0) manga.thumbnailWidth.toFloat() / manga.thumbnailHeight
+                            if (manga.thumbnailWidth > 0 && manga.thumbnailHeight > 0) manga.thumbnailWidth.toFloat() / manga.thumbnailHeight
                             else 0.7f
                         )
                         .clip(cardShape)

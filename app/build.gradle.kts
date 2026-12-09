@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.about.libraries)
 }
 
 val appVersion = Properties().apply {
@@ -69,6 +70,17 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/aboutLibraries/assets").get().asFile)
+}
+
+// GitHub Actions exports the release dependency metadata before building either APK.
+aboutLibraries {
+    export {
+        variant = "release"
+        outputFile = layout.buildDirectory.file("generated/aboutLibraries/assets/aboutlibraries.json").get().asFile
+        prettyPrint = true
+    }
 }
 
 kotlin {
@@ -76,11 +88,13 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.aboutlibraries.core)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.animation)
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
