@@ -88,6 +88,12 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.coui.core)
+    implementation(libs.coui.ui)
+    implementation(libs.coui.preference)
+    implementation(libs.coui.icons)
+    implementation(libs.coui.blur)
+    implementation(libs.coui.squircle)
     implementation(libs.aboutlibraries.core)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
