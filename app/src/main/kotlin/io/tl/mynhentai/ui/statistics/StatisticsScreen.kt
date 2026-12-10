@@ -1,5 +1,19 @@
 package io.tl.mynhentai.ui.statistics
 
+import io.tl.mynhentai.ui.appkit.AppCard
+import io.tl.mynhentai.ui.appkit.AppScaffold
+import io.tl.mynhentai.ui.appkit.AppSegmentedTabRow
+import io.tl.mynhentai.ui.appkit.AppSmallTitle
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+import io.tl.mynhentai.ui.appkit.AppTopBar
+import io.tl.mynhentai.ui.appkit.appLayerBackdrop
+import io.tl.mynhentai.ui.appkit.appScrollEndHaptic
+import io.tl.mynhentai.ui.appkit.rememberAppBackdrop
+import io.tl.mynhentai.ui.appkit.rememberAppFlatBackdrop
+import io.tl.mynhentai.ui.appkit.rememberAppOverscrollEffect
+import io.tl.mynhentai.ui.appkit.rememberAppScrollBehavior
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.overscroll
-import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -31,10 +44,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.tl.mynhentai.R
-import io.tl.mynhentai.ui.components.AppTopBar
 import io.tl.mynhentai.ui.components.LocalSurfaceEffect
 import io.tl.mynhentai.ui.components.SurfaceEffect
-import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import io.tl.mynhentai.ui.statistics.components.ActivityTrailCard
 import io.tl.mynhentai.ui.statistics.components.DailyBarChart
 import io.tl.mynhentai.ui.statistics.components.HabitCard
@@ -44,16 +55,6 @@ import io.tl.mynhentai.ui.statistics.components.TasteProfileCard
 import io.tl.mynhentai.ui.statistics.components.TopTagsCard
 import io.tl.mynhentai.ui.statistics.components.YearHeatmap
 import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
 fun StatisticsScreen(
@@ -65,14 +66,14 @@ fun StatisticsScreen(
     val state by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
 
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberSurfaceBackdrop()
+    val topAppBarScrollBehavior = rememberAppScrollBehavior()
+    val backdrop = rememberAppBackdrop()
     val effect = LocalSurfaceEffect.current
-    val surfaceColor = MiuixTheme.colorScheme.surface
+    val surfaceColor = AppTheme.colors.surface
     // Flat recording layer used by the in-list segmented tab row so it never samples itself.
-    val glassTabBackdrop = rememberLayerBackdrop { drawRect(surfaceColor) }
+    val glassTabBackdrop = rememberAppFlatBackdrop(surfaceColor)
 
-    Scaffold(
+    AppScaffold(
         contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             AppTopBar(
@@ -86,11 +87,11 @@ fun StatisticsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (backdrop != null) Modifier.layerBackdrop(backdrop)
+                    if (backdrop != null) Modifier.appLayerBackdrop(backdrop)
                     else Modifier
                 )
                 .then(
-                    if (effect == SurfaceEffect.GLASS) Modifier.layerBackdrop(glassTabBackdrop)
+                    if (effect == SurfaceEffect.GLASS) Modifier.appLayerBackdrop(glassTabBackdrop)
                     else Modifier
                 )
         ) {
@@ -98,9 +99,9 @@ fun StatisticsScreen(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .overscroll(rememberOverscrollEffect())
+                    .overscroll(rememberAppOverscrollEffect())
                     .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
-                    .scrollEndHaptic(),
+                    .appScrollEndHaptic(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding() + 8.dp,
@@ -133,7 +134,7 @@ fun StatisticsScreen(
                                 .padding(end = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            SmallTitle(
+                            AppSmallTitle(
                                 text = stringResource(R.string.stats_daily),
                                 modifier = Modifier.weight(1f)
                             )
@@ -145,7 +146,7 @@ fun StatisticsScreen(
                             }
                         }
                         if (effect == SurfaceEffect.GLASS) {
-                            GlassSegmentedTabRow(
+                            AppSegmentedTabRow(
                                 tabs = listOf(
                                     stringResource(R.string.stats_range_7),
                                     stringResource(R.string.stats_range_30)
@@ -230,14 +231,14 @@ private fun Section(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column {
-        SmallTitle(text = title)
+        AppSmallTitle(text = title)
         content()
     }
 }
 
 @Composable
 private fun ChartCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(
+    AppCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
@@ -262,7 +263,7 @@ private fun RangeSelector(
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(MiuixTheme.colorScheme.surfaceVariant)
+            .background(AppTheme.colors.surfaceVariant)
             .padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
@@ -272,20 +273,20 @@ private fun RangeSelector(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(
-                        if (active) MiuixTheme.colorScheme.primary else Color.Transparent
+                        if (active) AppTheme.colors.primary else Color.Transparent
                     )
                     .clickable { onSelect(days) }
                     .padding(horizontal = 12.dp, vertical = 3.dp)
             ) {
-                Text(
+                AppText(
                     text = stringResource(
                         if (days == 7) R.string.stats_range_7 else R.string.stats_range_30
                     ),
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = AppTheme.textStyles.footnote2,
                     color = if (active) {
-                        MiuixTheme.colorScheme.onPrimary
+                        AppTheme.colors.onPrimary
                     } else {
-                        MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        AppTheme.colors.onSurfaceVariantSummary
                     }
                 )
             }

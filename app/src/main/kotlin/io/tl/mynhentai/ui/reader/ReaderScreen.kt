@@ -1,5 +1,12 @@
 package io.tl.mynhentai.ui.reader
 
+import io.tl.mynhentai.ui.appkit.AppCircularProgressIndicator
+import io.tl.mynhentai.ui.appkit.AppDialog
+import io.tl.mynhentai.ui.appkit.AppDialogButton
+import io.tl.mynhentai.ui.appkit.AppInfiniteProgressIndicator
+import io.tl.mynhentai.ui.appkit.AppSlider
+import io.tl.mynhentai.ui.appkit.appScrollEndHaptic
+
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -46,25 +53,17 @@ import coil.compose.SubcomposeAsyncImage
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.local.SettingsHelper
 import io.tl.mynhentai.data.model.MangaPage
-import io.tl.mynhentai.ui.components.AppDialog
-import io.tl.mynhentai.ui.components.AppDialogButton
 import io.tl.mynhentai.ui.components.NetworkErrorDialog
 import io.tl.mynhentai.ui.components.PreloadPages
 import io.tl.mynhentai.ui.reader.turn.PageAnimation
 import io.tl.mynhentai.ui.reader.turn.PageTurnSurface
 import io.tl.mynhentai.ui.reader.turn.legado.core.transition.ReaderPageTurnSpeed
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import okhttp3.OkHttpClient
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
 fun ReaderScreen(
@@ -201,7 +200,7 @@ fun ReaderScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    InfiniteProgressIndicator()
+                    AppInfiniteProgressIndicator()
                 }
             }
 
@@ -221,7 +220,7 @@ fun ReaderScreen(
                         state = listState,
                         modifier = Modifier
                             .fillMaxSize()
-                            .scrollEndHaptic()
+                            .appScrollEndHaptic()
                             .pointerInput(showControls) {
                                 if (!showControls) {
                                     detectTapGestures(
@@ -246,7 +245,7 @@ fun ReaderScreen(
                                             .size(400.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        CircularProgressIndicator()
+                                        AppCircularProgressIndicator()
                                     }
                                 }
                             )
@@ -273,7 +272,7 @@ fun ReaderScreen(
                             }
                     )
 
-                    Slider(
+                    AppSlider(
                         value = currentPage.toFloat(),
                         onValueChange = { value ->
                             val target = value.toInt().coerceIn(1, state.pages.size)
@@ -395,7 +394,7 @@ private fun PagedReaderContent(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center
                             ) {
-                                CircularProgressIndicator()
+                                AppCircularProgressIndicator()
                             }
                         }
                     )

@@ -1,5 +1,9 @@
 package io.tl.mynhentai.ui.account
 
+import io.tl.mynhentai.ui.appkit.AppIcon
+import io.tl.mynhentai.ui.appkit.AppIcons
+import io.tl.mynhentai.ui.appkit.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -12,10 +16,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * The API returns `avatar_url` as a site-relative path (e.g. `avatars/123.png?_=hash`),
@@ -59,13 +59,13 @@ private fun AvatarPlaceholder(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(MiuixTheme.colorScheme.surfaceVariant),
+            .background(AppTheme.colors.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = MiuixIcons.ContactsCircle,
+        AppIcon(
+            imageVector = AppIcons.ContactsCircle,
             contentDescription = null,
-            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            tint = AppTheme.colors.onSurfaceVariantSummary,
             modifier = Modifier.size(size * 0.6f)
         )
     }

@@ -1,5 +1,29 @@
 package io.tl.mynhentai.ui.account
 
+import io.tl.mynhentai.ui.appkit.AppArrowPreference
+import io.tl.mynhentai.ui.appkit.AppBasicComponent
+import io.tl.mynhentai.ui.appkit.AppBasicComponentDefaults
+import io.tl.mynhentai.ui.appkit.AppButtonDefaults
+import io.tl.mynhentai.ui.appkit.AppCard
+import io.tl.mynhentai.ui.appkit.AppDialog
+import io.tl.mynhentai.ui.appkit.AppDialogButton
+import io.tl.mynhentai.ui.appkit.AppIconButton
+import io.tl.mynhentai.ui.appkit.AppIcons
+import io.tl.mynhentai.ui.appkit.AppScaffold
+import io.tl.mynhentai.ui.appkit.AppSmallTitle
+import io.tl.mynhentai.ui.appkit.AppSnackbarHostState
+import io.tl.mynhentai.ui.appkit.AppSwitchPreference
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTextButton
+import io.tl.mynhentai.ui.appkit.AppTextField
+import io.tl.mynhentai.ui.appkit.AppTheme
+import io.tl.mynhentai.ui.appkit.AppTopBar
+import io.tl.mynhentai.ui.appkit.appLayerBackdrop
+import io.tl.mynhentai.ui.appkit.appScrollEndHaptic
+import io.tl.mynhentai.ui.appkit.rememberAppBackdrop
+import io.tl.mynhentai.ui.appkit.rememberAppOverscrollEffect
+import io.tl.mynhentai.ui.appkit.rememberAppScrollBehavior
+
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -19,10 +43,8 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.overscroll
-import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +56,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -44,41 +65,15 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.model.AccountProfile
 import io.tl.mynhentai.data.repository.SyncPhase
 import io.tl.mynhentai.data.repository.SyncProgress
-import io.tl.mynhentai.ui.components.AppTopBar
 import io.tl.mynhentai.ui.components.AppSnackbarHost
-import io.tl.mynhentai.ui.components.AppDialog
-import io.tl.mynhentai.ui.components.AppDialogButton
-import io.tl.mynhentai.ui.components.AppIconButton
-import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -93,13 +88,13 @@ fun AccountScreen(
     val openGallery by viewModel.openGallery.collectAsState()
 
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarHostState = remember { AppSnackbarHostState() }
     var showKeyDialog by remember { mutableStateOf(false) }
     var showUnbindDialog by remember { mutableStateOf(false) }
     var keyInput by remember { mutableStateOf(TextFieldValue("")) }
 
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberSurfaceBackdrop()
+    val topAppBarScrollBehavior = rememberAppScrollBehavior()
+    val backdrop = rememberAppBackdrop()
 
     LaunchedEffect(event?.id) {
         event?.let { current ->
@@ -143,12 +138,12 @@ fun AccountScreen(
             }
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
+                AppText(
                     text = stringResource(R.string.account_key_hint),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    style = AppTheme.textStyles.footnote2,
+                    color = AppTheme.colors.onSurfaceVariantSummary
                 )
-                TextField(
+                AppTextField(
                     value = keyInput,
                     onValueChange = {
                         keyInput = it
@@ -170,20 +165,20 @@ fun AccountScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(MiuixTheme.colorScheme.errorContainer)
+                            .background(AppTheme.colors.errorContainer)
                             .padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Text(
+                        AppText(
                             text = stringResource(error.messageRes),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onErrorContainer
+                            style = AppTheme.textStyles.body2,
+                            color = AppTheme.colors.onErrorContainer
                         )
                         error.detail?.takeIf { it.isNotBlank() }?.let { detail ->
-                            Text(
+                            AppText(
                                 text = detail,
-                                style = MiuixTheme.textStyles.footnote2,
-                                color = MiuixTheme.colorScheme.onErrorContainer
+                                style = AppTheme.textStyles.footnote2,
+                                color = AppTheme.colors.onErrorContainer
                             )
                         }
                     }
@@ -216,10 +211,10 @@ fun AccountScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                Text(
+                AppText(
                     text = stringResource(R.string.account_key_privacy),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    style = AppTheme.textStyles.footnote2,
+                    color = AppTheme.colors.onSurfaceVariantSummary
                 )
                 AppDialogButton(
                     text = stringResource(R.string.account_get_key),
@@ -238,10 +233,10 @@ fun AccountScreen(
             onDismissRequest = { showUnbindDialog = false }
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
+                AppText(
                     text = stringResource(R.string.account_unbind_confirm),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    style = AppTheme.textStyles.body2,
+                    color = AppTheme.colors.onSurfaceVariantSummary
                 )
                 AppDialogButton(
                     text = stringResource(R.string.cancel),
@@ -269,10 +264,10 @@ fun AccountScreen(
             onDismissRequest = { viewModel.dismissMergePrompt() }
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
+                AppText(
                     text = stringResource(R.string.account_merge_message, state.localFavorites),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    style = AppTheme.textStyles.body2,
+                    color = AppTheme.colors.onSurfaceVariantSummary
                 )
                 AppDialogButton(
                     text = stringResource(R.string.account_merge_upload),
@@ -294,7 +289,7 @@ fun AccountScreen(
         }
     }
 
-    Scaffold(
+    AppScaffold(
         contentWindowInsets = WindowInsets(0.dp),
         snackbarHost = { AppSnackbarHost(state = snackbarHostState) },
         topBar = {
@@ -305,7 +300,7 @@ fun AccountScreen(
                 navigationIcon = {
                     AppIconButton(
                         onClick = onBack,
-                        icon = MiuixIcons.Back,
+                        icon = AppIcons.Back,
                         contentDescription = stringResource(R.string.back)
                     )
                 }
@@ -316,16 +311,16 @@ fun AccountScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (backdrop != null) Modifier.layerBackdrop(backdrop)
+                    if (backdrop != null) Modifier.appLayerBackdrop(backdrop)
                     else Modifier
                 )
         ) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .overscroll(rememberOverscrollEffect())
+                    .overscroll(rememberAppOverscrollEffect())
                     .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
-                    .scrollEndHaptic(),
+                    .appScrollEndHaptic(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding() + 8.dp,
@@ -348,8 +343,8 @@ fun AccountScreen(
                     if (account.authInvalid) {
                         item {
                             Column {
-                                SmallTitle(text = stringResource(R.string.account))
-                                Card(
+                                AppSmallTitle(text = stringResource(R.string.account))
+                                AppCard(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 12.dp)
@@ -358,18 +353,18 @@ fun AccountScreen(
                                         modifier = Modifier.padding(16.dp),
                                         verticalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        Text(
+                                        AppText(
                                             text = stringResource(R.string.account_invalid_key),
-                                            style = MiuixTheme.textStyles.body2,
-                                            color = MiuixTheme.colorScheme.error
+                                            style = AppTheme.textStyles.body2,
+                                            color = AppTheme.colors.error
                                         )
-                                        TextButton(
+                                        AppTextButton(
                                             text = stringResource(R.string.account_rebind),
                                             onClick = {
                                                 viewModel.clearBindError()
                                                 showKeyDialog = true
                                             },
-                                            colors = ButtonDefaults.textButtonColorsPrimary()
+                                            colors = AppButtonDefaults.textButtonColorsPrimary()
                                         )
                                     }
                                 }
@@ -379,7 +374,7 @@ fun AccountScreen(
 
                     item {
                         Column {
-                            SmallTitle(text = stringResource(R.string.account_profile))
+                            AppSmallTitle(text = stringResource(R.string.account_profile))
                             ProfileCard(
                                 profile = account.profile,
                                 modifier = Modifier
@@ -391,47 +386,47 @@ fun AccountScreen(
 
                     item {
                         Column {
-                            SmallTitle(text = stringResource(R.string.account_sync))
-                            Card(
+                            AppSmallTitle(text = stringResource(R.string.account_sync))
+                            AppCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 12.dp)
                             ) {
-                                BasicComponent(
+                                AppBasicComponent(
                                     title = stringResource(R.string.account_cloud_favorites),
                                     endActions = {
-                                        Text(
+                                        AppText(
                                             text = "${state.localFavorites}",
-                                            style = MiuixTheme.textStyles.body2,
-                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                            style = AppTheme.textStyles.body2,
+                                            color = AppTheme.colors.onSurfaceVariantSummary
                                         )
                                     }
                                 )
-                                BasicComponent(
+                                AppBasicComponent(
                                     title = stringResource(R.string.account_pending_changes),
                                     endActions = {
-                                        Text(
+                                        AppText(
                                             text = "${state.pendingCount}",
-                                            style = MiuixTheme.textStyles.body2,
-                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                            style = AppTheme.textStyles.body2,
+                                            color = AppTheme.colors.onSurfaceVariantSummary
                                         )
                                     }
                                 )
-                                BasicComponent(
+                                AppBasicComponent(
                                     title = stringResource(R.string.account_last_sync),
                                     endActions = {
-                                        Text(
+                                        AppText(
                                             text = if (account.lastSyncAt > 0L) {
                                                 formatDateTime(account.lastSyncAt)
                                             } else {
                                                 stringResource(R.string.account_never)
                                             },
-                                            style = MiuixTheme.textStyles.body2,
-                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                            style = AppTheme.textStyles.body2,
+                                            color = AppTheme.colors.onSurfaceVariantSummary
                                         )
                                     }
                                 )
-                                ArrowPreference(
+                                AppArrowPreference(
                                     title = if (state.syncing) {
                                         stringResource(R.string.account_syncing)
                                     } else {
@@ -441,18 +436,18 @@ fun AccountScreen(
                                     enabled = !state.syncing,
                                     onClick = { viewModel.syncNow() }
                                 )
-                                ArrowPreference(
+                                AppArrowPreference(
                                     title = stringResource(R.string.account_random_favorite),
                                     enabled = !state.syncing,
                                     onClick = { viewModel.randomFavorite() }
                                 )
-                                SwitchPreference(
+                                AppSwitchPreference(
                                     checked = state.favoritesSyncEnabled,
                                     onCheckedChange = { viewModel.setFavoritesSyncEnabled(it) },
                                     title = stringResource(R.string.account_favorites_sync_switch),
                                     summary = stringResource(R.string.account_favorites_sync_summary)
                                 )
-                                SwitchPreference(
+                                AppSwitchPreference(
                                     checked = state.blacklistSyncEnabled,
                                     onCheckedChange = { viewModel.setBlacklistSyncEnabled(it) },
                                     title = stringResource(R.string.account_blacklist_sync_switch),
@@ -464,28 +459,28 @@ fun AccountScreen(
 
                     item {
                         Column {
-                            SmallTitle(text = stringResource(R.string.account_key))
-                            Card(
+                            AppSmallTitle(text = stringResource(R.string.account_key))
+                            AppCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 12.dp)
                             ) {
-                                ArrowPreference(
+                                AppArrowPreference(
                                     title = stringResource(R.string.account_change_key),
                                     onClick = {
                                         viewModel.clearBindError()
                                         showKeyDialog = true
                                     }
                                 )
-                                ArrowPreference(
+                                AppArrowPreference(
                                     title = stringResource(R.string.account_get_key),
                                     summary = stringResource(R.string.account_get_key_summary),
                                     onClick = { openApiKeyPage(context) }
                                 )
-                                ArrowPreference(
+                                AppArrowPreference(
                                     title = stringResource(R.string.account_unbind),
-                                    titleColor = BasicComponentDefaults.titleColor(
-                                        color = MiuixTheme.colorScheme.error
+                                    titleColor = AppBasicComponentDefaults.titleColor(
+                                        color = AppTheme.colors.error
                                     ),
                                     onClick = { showUnbindDialog = true }
                                 )
@@ -504,34 +499,34 @@ private fun UnboundSection(
     onOpenApiKeyPage: () -> Unit,
 ) {
     Column {
-        SmallTitle(text = stringResource(R.string.account))
-        Card(
+        AppSmallTitle(text = stringResource(R.string.account))
+        AppCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
         ) {
-            BasicComponent(
+            AppBasicComponent(
                 title = stringResource(R.string.account_bind),
                 summary = stringResource(R.string.account_bind_summary),
                 onClick = onBind
             )
-            BasicComponent(
+            AppBasicComponent(
                 title = stringResource(R.string.account_get_key),
                 summary = stringResource(R.string.account_get_key_summary),
                 onClick = onOpenApiKeyPage
             )
         }
         Column(modifier = Modifier.padding(top = 12.dp)) {
-            SmallTitle(text = stringResource(R.string.account_about_title))
-            Card(
+            AppSmallTitle(text = stringResource(R.string.account_about_title))
+            AppCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)
             ) {
-                Text(
+                AppText(
                     text = stringResource(R.string.account_about_body),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = AppTheme.textStyles.body2,
+                    color = AppTheme.colors.onSurfaceVariantSummary,
                     modifier = Modifier.padding(16.dp)
                 )
             }
@@ -545,7 +540,7 @@ private fun ProfileCard(
     profile: AccountProfile,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier) {
+    AppCard(modifier = modifier) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -556,38 +551,38 @@ private fun ProfileCard(
             ) {
                 AccountAvatar(avatarUrl = profile.avatarUrl, size = 56.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
+                    AppText(
                         text = profile.username,
-                        style = MiuixTheme.textStyles.title3,
-                        color = MiuixTheme.colorScheme.onSurface
+                        style = AppTheme.textStyles.title3,
+                        color = AppTheme.colors.onSurface
                     )
-                    Text(
+                    AppText(
                         text = stringResource(R.string.account_uid, profile.id),
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        style = AppTheme.textStyles.footnote2,
+                        color = AppTheme.colors.onSurfaceVariantSummary
                     )
                 }
             }
             if (profile.about.isNotBlank()) {
-                Text(
+                AppText(
                     text = profile.about,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    style = AppTheme.textStyles.body2,
+                    color = AppTheme.colors.onSurface,
                     maxLines = 4,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             if (profile.favoriteTags.isNotBlank()) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
+                    AppText(
                         text = stringResource(R.string.account_favorite_tags),
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        style = AppTheme.textStyles.footnote2,
+                        color = AppTheme.colors.onSurfaceVariantSummary
                     )
-                    Text(
+                    AppText(
                         text = profile.favoriteTags,
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurface
+                        style = AppTheme.textStyles.body2,
+                        color = AppTheme.colors.onSurface
                     )
                 }
             }
@@ -600,25 +595,25 @@ private fun ProfileCard(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(MiuixTheme.colorScheme.tertiaryContainer)
+                                .background(AppTheme.colors.tertiaryContainer)
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            Text(
+                            AppText(
                                 text = role,
-                                style = MiuixTheme.textStyles.footnote2,
-                                color = MiuixTheme.colorScheme.onTertiaryContainer
+                                style = AppTheme.textStyles.footnote2,
+                                color = AppTheme.colors.onTertiaryContainer
                             )
                         }
                     }
                 }
             }
-            Text(
+            AppText(
                 text = stringResource(
                     R.string.account_bound_at,
                     if (profile.boundAt > 0L) formatDateTime(profile.boundAt) else "—"
                 ),
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                style = AppTheme.textStyles.footnote2,
+                color = AppTheme.colors.onSurfaceVariantSummary
             )
         }
     }

@@ -5,6 +5,9 @@
 
 package io.tl.mynhentai.ui.about.effect
 
+import io.tl.mynhentai.ui.appkit.AppTheme
+import io.tl.mynhentai.ui.appkit.appIsRuntimeShaderSupported
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
@@ -17,8 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.platform.LocalConfiguration
 import kotlin.math.floor
@@ -34,7 +35,7 @@ fun BgEffectBackground(
     alpha: () -> Float = { 1f },
     content: @Composable (BoxScope.() -> Unit),
 ) {
-    val shaderSupported = remember { isRuntimeShaderSupported() }
+    val shaderSupported = remember { appIsRuntimeShaderSupported() }
     if (!shaderSupported) {
         Box(modifier = modifier, content = content)
         return
@@ -42,7 +43,7 @@ fun BgEffectBackground(
     Box(
         modifier = modifier,
     ) {
-        val surface = MiuixTheme.colorScheme.surface
+        val surface = AppTheme.colors.surface
         val deviceType = if (LocalConfiguration.current.screenWidthDp >= 600) DeviceType.PAD else DeviceType.PHONE
         val isDarkTheme = isSystemInDarkTheme()
         val painter = remember(isOs3Effect) { BgEffectPainter(isOs3Effect) }

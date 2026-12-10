@@ -1,4 +1,4 @@
-package io.tl.mynhentai.ui.components
+package io.tl.mynhentai.ui.navigation
 
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi

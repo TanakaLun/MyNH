@@ -1,5 +1,20 @@
 package io.tl.mynhentai.ui.library
 
+import io.tl.mynhentai.ui.appkit.AppIconButton
+import io.tl.mynhentai.ui.appkit.AppIcons
+import io.tl.mynhentai.ui.appkit.AppScaffold
+import io.tl.mynhentai.ui.appkit.AppSnackbarHostState
+import io.tl.mynhentai.ui.appkit.AppTabRow
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTextButton
+import io.tl.mynhentai.ui.appkit.AppTheme
+import io.tl.mynhentai.ui.appkit.AppTopBar
+import io.tl.mynhentai.ui.appkit.appLayerBackdrop
+import io.tl.mynhentai.ui.appkit.appScrollEndHaptic
+import io.tl.mynhentai.ui.appkit.rememberAppBackdrop
+import io.tl.mynhentai.ui.appkit.rememberAppOverscrollEffect
+import io.tl.mynhentai.ui.appkit.rememberAppScrollBehavior
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +28,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.overscroll
-import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -32,25 +46,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.model.MangaSummary
-import io.tl.mynhentai.ui.components.AppTopBar
-import io.tl.mynhentai.ui.components.AppTabRow
 import io.tl.mynhentai.ui.components.AppSnackbarHost
 import io.tl.mynhentai.ui.components.MangaListItem
 import io.tl.mynhentai.ui.components.SelectionToolbar
-import io.tl.mynhentai.ui.components.AppIconButton
-import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Favorites
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
 fun LibraryScreen(
@@ -68,7 +67,7 @@ fun LibraryScreen(
     val context = LocalContext.current
     val density = LocalDensity.current
     var selectionToolbarHeight by remember { mutableStateOf(0.dp) }
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarHostState = remember { AppSnackbarHostState() }
 
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
@@ -90,10 +89,10 @@ fun LibraryScreen(
         }
     }
 
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberSurfaceBackdrop()
+    val topAppBarScrollBehavior = rememberAppScrollBehavior()
+    val backdrop = rememberAppBackdrop()
 
-    Scaffold(
+    AppScaffold(
         contentWindowInsets = WindowInsets(0.dp),
         snackbarHost = {
             AppSnackbarHost(
@@ -112,12 +111,12 @@ fun LibraryScreen(
                     if (bound && !downloadedTab) {
                         AppIconButton(
                             onClick = { viewModel.syncNow() },
-                            icon = MiuixIcons.Refresh,
+                            icon = AppIcons.Refresh,
                             contentDescription = stringResource(R.string.account_sync_now)
                         )
                         AppIconButton(
                             onClick = { viewModel.randomFavorite() },
-                            icon = MiuixIcons.Favorites,
+                            icon = AppIcons.Favorites,
                             contentDescription = stringResource(R.string.account_random_favorite)
                         )
                     }
@@ -161,7 +160,7 @@ fun LibraryScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
-                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+                .then(if (backdrop != null) Modifier.appLayerBackdrop(backdrop) else Modifier)
         ) {
             if (downloadedTab) {
                 if (downloaded.isEmpty()) {
@@ -169,9 +168,9 @@ fun LibraryScreen(
                         Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
+                        AppText(
                             text = stringResource(R.string.offline_empty),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            color = AppTheme.colors.onSurfaceVariantSummary
                         )
                     }
                 } else {
@@ -204,15 +203,15 @@ fun LibraryScreen(
                                     modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
+                                    AppText(
                                         text = stringResource(
                                             if (gallery.isComplete) R.string.offline_complete else R.string.offline_partial,
                                             gallery.cachedPages, gallery.totalPages
                                         ),
                                         modifier = Modifier.weight(1f),
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                        color = AppTheme.colors.onSurfaceVariantSummary
                                     )
-                                    TextButton(
+                                    AppTextButton(
                                         text = stringResource(R.string.offline_delete),
                                         onClick = { viewModel.deleteOffline(context.applicationContext, detail.id) }
                                     )
@@ -227,10 +226,10 @@ fun LibraryScreen(
                     modifier = Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
+                    AppText(
                         text = stringResource(R.string.no_favorites),
-                        style = MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        style = AppTheme.textStyles.body1,
+                        color = AppTheme.colors.onSurfaceVariantSummary
                     )
                 }
             } else {
@@ -238,8 +237,8 @@ fun LibraryScreen(
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .overscroll(rememberOverscrollEffect())
-                        .scrollEndHaptic(),
+                        .overscroll(rememberAppOverscrollEffect())
+                        .appScrollEndHaptic(),
                     contentPadding = PaddingValues(
                         top = innerPadding.calculateTopPadding() + 8.dp,
                         start = 12.dp,

@@ -1,5 +1,12 @@
 package io.tl.mynhentai.ui.components
 
+import io.tl.mynhentai.ui.appkit.AppBackdrop
+import io.tl.mynhentai.ui.appkit.AppDialog
+import io.tl.mynhentai.ui.appkit.AppDialogButton
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTextField
+import io.tl.mynhentai.ui.appkit.AppTheme
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,16 +21,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.model.MangaDetail
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun DownloadDialog(
     detail: MangaDetail,
     archiveAvailable: Boolean,
-    backdrop: Backdrop?,
+    backdrop: AppBackdrop?,
     onDismiss: () -> Unit,
     onDownload: (filename: String, path: String) -> Unit,
     onArchive: (filename: String, format: String) -> Unit,
@@ -38,23 +41,23 @@ fun DownloadDialog(
         onDismissRequest = onDismiss
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextField(
+            AppTextField(
                 value = filename,
                 onValueChange = { filename = it },
                 label = stringResource(R.string.filename),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Text(
+            AppText(
                 text = stringResource(R.string.save_to, DownloadManager.defaultDownloadPath),
-                style = MiuixTheme.textStyles.body1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                style = AppTheme.textStyles.body1,
+                color = AppTheme.colors.onSurfaceVariantSummary
             )
 
-            Text(
+            AppText(
                 text = stringResource(R.string.download_bg_hint),
-                style = MiuixTheme.textStyles.body1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                style = AppTheme.textStyles.body1,
+                color = AppTheme.colors.onSurfaceVariantSummary
             )
 
             if (archiveAvailable) {

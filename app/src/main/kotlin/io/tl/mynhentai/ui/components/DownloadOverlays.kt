@@ -1,5 +1,12 @@
 package io.tl.mynhentai.ui.components
 
+import io.tl.mynhentai.ui.appkit.AppDialog
+import io.tl.mynhentai.ui.appkit.AppDialogButton
+import io.tl.mynhentai.ui.appkit.AppPopupHost
+import io.tl.mynhentai.ui.appkit.AppSnackbarHostState
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,20 +35,16 @@ import io.tl.mynhentai.data.local.DownloadKind
 import io.tl.mynhentai.data.local.DownloadStateHolder
 import io.tl.mynhentai.data.local.DownloadStatus
 import org.koin.compose.koinInject
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 
 /**
- * App-wide download overlays: hosts root dialogs ([MiuixPopupHost]) and the Snackbar that
+ * App-wide download overlays: hosts root dialogs ([AppPopupHost]) and the Snackbar that
  * reports finished tasks while the app is in the foreground. Wraps the whole navigation graph.
  */
 @Composable
 fun DownloadOverlayRoot(bottomClearance: Dp = 0.dp, content: @Composable () -> Unit) {
     val holder: DownloadStateHolder = koinInject()
     val context = LocalContext.current.applicationContext
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarHostState = remember { AppSnackbarHostState() }
     val tasks by holder.tasks.collectAsState()
     var showQueue by remember { mutableStateOf(false) }
     val overlayBottomClearance = appBottomClearance(bottomClearance)
@@ -70,7 +73,7 @@ fun DownloadOverlayRoot(bottomClearance: Dp = 0.dp, content: @Composable () -> U
                     .padding(end = 16.dp, bottom = overlayBottomClearance + 12.dp),
             )
         }
-        MiuixPopupHost()
+        AppPopupHost()
         AppSnackbarHost(
             state = snackbarHostState,
             bottomClearance = bottomClearance,
@@ -91,7 +94,7 @@ fun DownloadOverlayRoot(bottomClearance: Dp = 0.dp, content: @Composable () -> U
         ) {
             items(tasks, key = { it.id }) { task ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(task.title, maxLines = 2, style = MiuixTheme.textStyles.body1)
+                    AppText(task.title, maxLines = 2, style = AppTheme.textStyles.body1)
                     val kind = stringResource(when (task.kind) {
                         DownloadKind.CACHE -> R.string.cache_download
                         DownloadKind.DOWNLOAD -> R.string.download_pages_zip
@@ -104,10 +107,10 @@ fun DownloadOverlayRoot(bottomClearance: Dp = 0.dp, content: @Composable () -> U
                         DownloadStatus.COMPLETED -> R.string.download_completed
                         DownloadStatus.CANCELLED -> R.string.download_cancelled
                     })
-                    Text("$kind · $status", color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                    if (task.pages.isNotEmpty()) Text(stringResource(R.string.notification_pages_progress, task.completedPages, task.pages.size))
-                    if (task.restored && task.resumable) Text(stringResource(R.string.download_restored))
-                    task.error?.let { Text(it, color = MiuixTheme.colorScheme.onSurfaceVariantSummary) }
+                    AppText("$kind · $status", color = AppTheme.colors.onSurfaceVariantSummary)
+                    if (task.pages.isNotEmpty()) AppText(stringResource(R.string.notification_pages_progress, task.completedPages, task.pages.size))
+                    if (task.restored && task.resumable) AppText(stringResource(R.string.download_restored))
+                    task.error?.let { AppText(it, color = AppTheme.colors.onSurfaceVariantSummary) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (task.resumable) {
                             AppDialogButton(stringResource(R.string.cancel), { DownloadService.cancel(context, task.id) })
@@ -148,10 +151,10 @@ private fun DownloadRetryDialog(holder: DownloadStateHolder, onRetry: (DownloadE
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (error.title.isNotBlank()) {
-                Text(
+                AppText(
                     text = error.title,
-                    style = MiuixTheme.textStyles.body1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = AppTheme.textStyles.body1,
+                    color = AppTheme.colors.onSurfaceVariantSummary,
                     maxLines = 2,
                 )
             }

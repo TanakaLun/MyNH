@@ -28,11 +28,10 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.local.SettingsHelper
-import io.tl.mynhentai.ui.components.AppNavigationBar
+import io.tl.mynhentai.ui.appkit.AppNavigationBar
 import io.tl.mynhentai.ui.components.DownloadOverlayRoot
-import io.tl.mynhentai.ui.components.MangaCoverTransitionHost
 import io.tl.mynhentai.ui.components.NavbarItem
-import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
+import io.tl.mynhentai.ui.appkit.rememberAppBackdrop
 import io.tl.mynhentai.ui.detail.DetailScreen
 import io.tl.mynhentai.ui.account.AccountScreen
 import io.tl.mynhentai.ui.about.AboutScreen
@@ -49,14 +48,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Favorites
-import top.yukonga.miuix.kmp.icon.extended.Home
-import top.yukonga.miuix.kmp.icon.extended.Recent
-import top.yukonga.miuix.kmp.icon.extended.Report
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import io.tl.mynhentai.ui.appkit.AppScaffold
+import io.tl.mynhentai.ui.appkit.appLayerBackdrop
+import io.tl.mynhentai.ui.appkit.AppIcons
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -64,19 +58,27 @@ import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
 import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.tl.mynhentai.ui.appkit.AppTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 import androidx.compose.ui.unit.dp
 
-private fun navbarItems(statisticsEnabled: Boolean): List<NavbarItem> = buildList {
-    add(NavbarItem(R.string.nav_home, MiuixIcons.Home, Routes.HOME))
-    add(NavbarItem(R.string.nav_history, MiuixIcons.Recent, Routes.HISTORY))
-    add(NavbarItem(R.string.nav_favorites, MiuixIcons.Favorites, Routes.LIBRARY))
-    if (statisticsEnabled) {
-        add(NavbarItem(R.string.nav_statistics, MiuixIcons.Report, Routes.STATISTICS))
+@Composable
+private fun navbarItems(statisticsEnabled: Boolean): List<NavbarItem> {
+    val home = AppIcons.Home
+    val recent = AppIcons.Recent
+    val favorites = AppIcons.Favorites
+    val report = AppIcons.Report
+    val settings = AppIcons.Settings
+    return remember(statisticsEnabled, home, recent, favorites, report, settings) {
+        buildList {
+            add(NavbarItem(R.string.nav_home, home, Routes.HOME))
+            add(NavbarItem(R.string.nav_history, recent, Routes.HISTORY))
+            add(NavbarItem(R.string.nav_favorites, favorites, Routes.LIBRARY))
+            if (statisticsEnabled) add(NavbarItem(R.string.nav_statistics, report, Routes.STATISTICS))
+            add(NavbarItem(R.string.nav_settings, settings, Routes.SETTINGS))
+        }
     }
-    add(NavbarItem(R.string.nav_settings, MiuixIcons.Settings, Routes.SETTINGS))
 }
 
 private val swipeDismiss = NavSwipeDirection.LeftToRight
@@ -166,7 +168,7 @@ fun MainNavGraph(
     val isCrossActivityStyle = backAnimStyle == "scale"
     val cornerRadius = rememberNavSystemCornerRadius()
     val isDark = isSystemInDarkTheme()
-    val backdropColor = MiuixTheme.colorScheme.surface
+    val backdropColor = AppTheme.colors.surface
     val effects = remember(backAnimStyle, cornerRadius, isDark, backdropColor) {
         when (backAnimStyle) {
             "none" -> NavDisplayEffects.None
@@ -282,7 +284,7 @@ private fun MainTabs(navigator: Navigator, onBottomBarHeightChanged: (Int) -> Un
     val floatingNavbarPosition by settings.floatingNavbarPositionFlow.collectAsState()
     val statisticsEnabled by settings.statisticsEnabledFlow.collectAsState()
 
-    val items = remember(statisticsEnabled) { navbarItems(statisticsEnabled) }
+    val items = navbarItems(statisticsEnabled)
     val pagerState = rememberPagerState(pageCount = { items.size })
     val mainPagerState = rememberMainPagerState(pagerState)
     LaunchedEffect(pagerState.currentPage) {
@@ -295,9 +297,9 @@ private fun MainTabs(navigator: Navigator, onBottomBarHeightChanged: (Int) -> Un
     }
     MainScreenBackHandler(mainState = mainPagerState, navigator = navigator)
 
-    val backdrop = rememberSurfaceBackdrop()
+    val backdrop = rememberAppBackdrop()
 
-    Scaffold(
+    AppScaffold(
         contentWindowInsets = WindowInsets(0.dp),
         bottomBar = {
             AppNavigationBar(
@@ -318,7 +320,7 @@ private fun MainTabs(navigator: Navigator, onBottomBarHeightChanged: (Int) -> Un
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (backdrop != null) Modifier.layerBackdrop(backdrop)
+                    if (backdrop != null) Modifier.appLayerBackdrop(backdrop)
                     else Modifier
                 )
         ) {

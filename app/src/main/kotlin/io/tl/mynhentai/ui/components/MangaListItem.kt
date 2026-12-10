@@ -1,5 +1,15 @@
 package io.tl.mynhentai.ui.components
 
+import io.tl.mynhentai.ui.navigation.MangaCoverSource
+import io.tl.mynhentai.ui.navigation.rememberMangaCoverSource
+import io.tl.mynhentai.ui.navigation.mangaCoverTransition
+
+import io.tl.mynhentai.ui.appkit.AppCard
+import io.tl.mynhentai.ui.appkit.AppIcon
+import io.tl.mynhentai.ui.appkit.AppIcons
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,12 +34,6 @@ import coil.compose.AsyncImage
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.model.MangaSummary
 import io.tl.mynhentai.data.model.TagHelper
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val cardShape = RoundedCornerShape(8.dp)
 
@@ -51,7 +55,7 @@ fun MangaListItem(
         title = manga.englishTitle ?: manga.japaneseTitle ?: stringResource(R.string.untitled)
     )
 
-    Card(
+    AppCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = 8.dp,
         insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp),
@@ -105,8 +109,8 @@ private fun MangaListItemContent(
                         .background(Color.Black.copy(alpha = 0.5f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = MiuixIcons.Ok,
+                    AppIcon(
+                        imageVector = AppIcons.Ok,
                         contentDescription = null,
                         modifier = Modifier.padding(8.dp),
                         tint = Color.White
@@ -119,9 +123,9 @@ private fun MangaListItemContent(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(
+            AppText(
                 text = manga.englishTitle ?: manga.japaneseTitle ?: stringResource(R.string.untitled),
-                style = MiuixTheme.textStyles.main,
+                style = AppTheme.textStyles.main,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -130,23 +134,23 @@ private fun MangaListItemContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
+                AppText(
                     text = stringResource(R.string.pages_format, manga.numPages),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    style = AppTheme.textStyles.footnote2,
+                    color = AppTheme.colors.onSurfaceVariantSummary
                 )
 
                 if (language != null) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
-                            .background(MiuixTheme.colorScheme.secondaryContainer)
+                            .background(AppTheme.colors.secondaryContainer)
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
-                        Text(
+                        AppText(
                             text = language,
                             fontSize = 11.sp,
-                            color = MiuixTheme.colorScheme.onSecondaryContainer
+                            color = AppTheme.colors.onSecondaryContainer
                         )
                     }
                 }

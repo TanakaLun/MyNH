@@ -4,10 +4,25 @@
 
 package io.tl.mynhentai.ui.about
 
+import io.tl.mynhentai.ui.appkit.AppCouiAboutPage
+import io.tl.mynhentai.ui.appkit.LocalUiStyle
+import io.tl.mynhentai.ui.appkit.UiStyle
+import io.tl.mynhentai.ui.appkit.AppArrowPreference
+import io.tl.mynhentai.ui.appkit.AppScaffold
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+import io.tl.mynhentai.ui.appkit.appLayerBackdrop
+import io.tl.mynhentai.ui.appkit.appScrollEndHaptic
+import io.tl.mynhentai.ui.appkit.rememberAppBackdrop
+import io.tl.mynhentai.ui.appkit.rememberAppScrollBehavior
+
+import io.tl.mynhentai.ui.appkit.AppAboutTopBar
+import io.tl.mynhentai.ui.appkit.AppAboutCard
+import io.tl.mynhentai.ui.appkit.appAboutForegroundMaterial
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +34,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -28,8 +42,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -50,40 +62,25 @@ import io.tl.mynhentai.BuildConfig
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.local.PowerSaveModeTracker
 import io.tl.mynhentai.ui.about.effect.BgEffectBackground
-import io.tl.mynhentai.ui.components.AppBackNavigationIcon
-import io.tl.mynhentai.ui.components.BlurredBar
-import io.tl.mynhentai.ui.components.LocalSurfaceEffect
-import io.tl.mynhentai.ui.components.SurfaceEffect
-import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import org.koin.compose.koinInject
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
-import top.yukonga.miuix.kmp.blur.BlurBlendMode
-import top.yukonga.miuix.kmp.blur.BlurDefaults
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.textureBlur
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassCard
-import top.yukonga.miuix.kmp.glass.GlassTopAppBar
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 private const val PROJECT_URL = "https://github.com/TanakaLun/MyNH"
-private const val MIUIX_URL = "https://github.com/compose-miuix-ui/miuix"
 
 @Composable
 fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
+    when (LocalUiStyle.current) {
+        UiStyle.COUI -> AppCouiAboutPage(onBack, onLicensesClick)
+        UiStyle.MIUIX -> ClassicAboutScreen(onBack, onLicensesClick)
+    }
+}
+
+@Composable
+private fun ClassicAboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
     val listState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior()
+    val scrollBehavior = rememberAppScrollBehavior()
     val contentUnderTopBar by remember(listState) {
         derivedStateOf { listState.canScrollBackward }
     }
-    val glassStyle = LocalSurfaceEffect.current == SurfaceEffect.GLASS
     val scrollProgress by remember {
         derivedStateOf {
             if (listState.firstVisibleItemIndex > 0) {
@@ -103,55 +100,35 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
         animationSpec = tween(200),
         label = "aboutTitle"
     )
-    val backdrop = rememberSurfaceBackdrop()
+    val backdrop = rememberAppBackdrop()
     // Foreground materials sample only the background, never the logo or text themselves.
-    val foregroundBackdrop = rememberSurfaceBackdrop()
-    val foregroundMaterial = aboutForegroundMaterial(foregroundBackdrop)
+    val foregroundBackdrop = rememberAppBackdrop()
+    val foregroundMaterial = appAboutForegroundMaterial(foregroundBackdrop)
     val uriHandler = LocalUriHandler.current
     val powerSaveModeTracker: PowerSaveModeTracker = koinInject()
     val powerSaveMode by powerSaveModeTracker.isPowerSaveMode.collectAsState()
     val logoHeightPx = remember { mutableIntStateOf(0) }
 
-    Scaffold(
+    AppScaffold(
         topBar = {
-            if (glassStyle) {
-                // Like the example, let the glass bar supply the button's backdrop and
-                // animated material as soon as content scrolls underneath the bar.
-                GlassTopAppBar(
-                    title = stringResource(R.string.about),
-                    isContentScrolled = contentUnderTopBar,
-                    expandable = false,
-                    backdrop = backdrop,
-                    progressiveBlur = backdrop != null,
-                    scrollBehavior = scrollBehavior,
-                    titleAlpha = { titleAlpha },
-                    navigationIcon = {
-                        AppBackNavigationIcon(onClick = onBack)
-                    }
-                )
-            } else {
-                BlurredBar(backdrop = backdrop, blurEnabled = collapsed) {
-                    TopAppBar(
-                        title = stringResource(R.string.about),
-                        expandable = false,
-                        scrollBehavior = scrollBehavior,
-                        titleColor = MiuixTheme.colorScheme.onSurface.copy(alpha = titleAlpha),
-                        color = if (collapsed && backdrop == null) MiuixTheme.colorScheme.surface else Color.Transparent,
-                        navigationIcon = {
-                            AppBackNavigationIcon(onClick = onBack)
-                        }
-                    )
-                }
-            }
+            AppAboutTopBar(
+                title = stringResource(R.string.about),
+                contentUnderTopBar = contentUnderTopBar,
+                collapsed = collapsed,
+                titleAlpha = titleAlpha,
+                backdrop = backdrop,
+                scrollBehavior = scrollBehavior,
+                onBack = onBack,
+            )
         }
     ) { innerPadding ->
         BgEffectBackground(
             dynamicBackground = !powerSaveMode,
             isOs3Effect = true,
             isFullSize = true,
-            bgModifier = if (foregroundBackdrop != null) Modifier.layerBackdrop(foregroundBackdrop) else Modifier,
+            bgModifier = if (foregroundBackdrop != null) Modifier.appLayerBackdrop(foregroundBackdrop) else Modifier,
             modifier = Modifier.fillMaxSize()
-                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
+                .then(if (backdrop != null) Modifier.appLayerBackdrop(backdrop) else Modifier),
             alpha = { 1f - scrollProgress }
         ) {
             Layout(
@@ -162,7 +139,7 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
                             .padding(top = innerPadding.calculateTopPadding() + 92.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        val logoColor = MiuixTheme.colorScheme.onBackground
+                        val logoColor = AppTheme.colors.onBackground
                         Canvas(
                             modifier = Modifier.size(88.dp)
                                 .graphicsLayer {
@@ -189,9 +166,9 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
                                 )
                             )
                         }
-                        Text(
+                        AppText(
                             text = stringResource(R.string.app_name),
-                            color = MiuixTheme.colorScheme.onBackground,
+                            color = AppTheme.colors.onBackground,
                             fontWeight = FontWeight.Bold,
                             fontSize = 35.sp,
                             modifier = Modifier.padding(top = 12.dp, bottom = 5.dp).graphicsLayer {
@@ -201,9 +178,9 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
                                 scaleY = scaleX
                             }.then(foregroundMaterial)
                         )
-                        Text(
+                        AppText(
                             text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            color = AppTheme.colors.onSurfaceVariantSummary,
                             fontSize = 14.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth().graphicsLayer {
@@ -219,7 +196,7 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
                         state = listState,
                         modifier = Modifier.fillMaxSize()
                             .nestedScroll(scrollBehavior.nestedScrollConnection)
-                            .scrollEndHaptic(),
+                            .appScrollEndHaptic(),
                         contentPadding = PaddingValues(top = innerPadding.calculateTopPadding())
                     ) {
                         item(key = "logoSpacer") {
@@ -241,13 +218,13 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
                                         .padding(bottom = innerPadding.calculateBottomPadding() + 12.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    AboutCard {
+                                    AppAboutCard {
                                         AboutLink(R.string.about_view_source, "GitHub") { uriHandler.openUri(PROJECT_URL) }
                                         AboutLink(R.string.about_report_issue, "GitHub") { uriHandler.openUri("$PROJECT_URL/issues") }
                                     }
-                                    AboutCard {
+                                    AppAboutCard {
                                         AboutLink(R.string.about_license, "MIT") { uriHandler.openUri("$PROJECT_URL/blob/HEAD/LICENSE") }
-                                        ArrowPreference(
+                                        AppArrowPreference(
                                             title = stringResource(R.string.about_third_party_licenses),
                                             onClick = onLicensesClick
                                         )
@@ -273,54 +250,15 @@ fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
     }
 }
 
-/** The example's foreground blur: the drawn content masks the blended background texture. */
-@Composable
-private fun aboutForegroundMaterial(backdrop: LayerBackdrop?): Modifier {
-    if (backdrop == null) return Modifier
-    val dark = isSystemInDarkTheme()
-    val blendColors = remember(dark) {
-        if (dark) {
-            listOf(
-                BlendColorEntry(Color(0xe6a1a1a1), BlurBlendMode.ColorDodge),
-                BlendColorEntry(Color(0x4de6e6e6), BlurBlendMode.LinearLight),
-                BlendColorEntry(Color(0xff1af500), BlurBlendMode.Lab)
-            )
-        } else {
-            listOf(
-                BlendColorEntry(Color(0xcc4a4a4a), BlurBlendMode.ColorBurn),
-                BlendColorEntry(Color(0xff4f4f4f), BlurBlendMode.LinearLight),
-                BlendColorEntry(Color(0xff1af200), BlurBlendMode.Lab)
-            )
-        }
-    }
-    return Modifier.textureBlur(
-        backdrop = backdrop,
-        shape = RoundedCornerShape(16.dp),
-        blurRadius = 100f,
-        noiseCoefficient = BlurDefaults.NoiseCoefficient,
-        colors = BlurDefaults.blurColors(blendColors = blendColors),
-        contentBlendMode = BlendMode.DstIn
-    )
-}
-
-@Composable
-private fun AboutCard(content: @Composable () -> Unit) {
-    if (rememberSurfaceBackdrop() != null) {
-        GlassCard(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) { content() }
-    } else {
-        Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) { content() }
-    }
-}
-
 @Composable
 private fun AboutLink(titleRes: Int, label: String, onClick: () -> Unit) {
-    ArrowPreference(
+    AppArrowPreference(
         title = stringResource(titleRes),
         endActions = {
-            Text(
+            AppText(
                 text = label,
-                fontSize = MiuixTheme.textStyles.body2.fontSize,
-                color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                fontSize = AppTheme.textStyles.body2.fontSize,
+                color = AppTheme.colors.onSurfaceVariantActions
             )
         },
         onClick = onClick

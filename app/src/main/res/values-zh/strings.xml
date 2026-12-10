@@ -344,4 +344,12 @@
     <string name="ui_style">UI 样式</string>
     <string name="ui_style_miuix">经典</string>
     <string name="ui_style_coui">ColorOS</string>
+    <string name="about_name">名称</string>
+    <string name="about_package">软件包名</string>
+    <string name="about_group_details">详细信息</string>
+    <string name="about_version_label">版本</string>
+    <string name="about_design_language">设计语言</string>
+    <string name="about_platforms">平台</string>
+    <string name="about_group_community">社区</string>
+    <string name="about_group_legal">法律信息</string>
 </resources>

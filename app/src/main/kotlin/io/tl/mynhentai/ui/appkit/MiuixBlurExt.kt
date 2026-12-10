@@ -1,7 +1,5 @@
 package io.tl.mynhentai.ui.appkit
 
-import io.tl.mynhentai.ui.components.LocalSurfaceEffect
-import io.tl.mynhentai.ui.components.SurfaceEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier

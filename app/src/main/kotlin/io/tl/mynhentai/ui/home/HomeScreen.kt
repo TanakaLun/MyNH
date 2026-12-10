@@ -1,5 +1,27 @@
 package io.tl.mynhentai.ui.home
 
+import io.tl.mynhentai.ui.appkit.AppDropdownEntry
+import io.tl.mynhentai.ui.appkit.AppDropdownItem
+import io.tl.mynhentai.ui.appkit.AppFloatingToolbar
+import io.tl.mynhentai.ui.appkit.AppIcon
+import io.tl.mynhentai.ui.appkit.AppIconButton
+import io.tl.mynhentai.ui.appkit.AppIcons
+import io.tl.mynhentai.ui.appkit.AppInfiniteProgressIndicator
+import io.tl.mynhentai.ui.appkit.AppMenuOverlay
+import io.tl.mynhentai.ui.appkit.AppMenuTrigger
+import io.tl.mynhentai.ui.appkit.AppPullToRefresh
+import io.tl.mynhentai.ui.appkit.AppScaffold
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+import io.tl.mynhentai.ui.appkit.AppTopBar
+import io.tl.mynhentai.ui.appkit.appLayerBackdrop
+import io.tl.mynhentai.ui.appkit.appScrollEndHaptic
+import io.tl.mynhentai.ui.appkit.rememberAppBackdrop
+import io.tl.mynhentai.ui.appkit.rememberAppMenuState
+import io.tl.mynhentai.ui.appkit.rememberAppOverscrollEffect
+import io.tl.mynhentai.ui.appkit.rememberAppPullToRefreshState
+import io.tl.mynhentai.ui.appkit.rememberAppScrollBehavior
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,7 +34,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.overscroll
-import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,42 +42,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.tl.mynhentai.R
-import io.tl.mynhentai.ui.components.AppTopBar
 import io.tl.mynhentai.ui.components.MangaListItem
 import io.tl.mynhentai.ui.components.NetworkErrorDialog
-import io.tl.mynhentai.ui.components.AppIconButton
-import io.tl.mynhentai.ui.components.AppMenuOverlay
-import io.tl.mynhentai.ui.components.AppMenuTrigger
-import io.tl.mynhentai.ui.components.rememberAppMenuState
-import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.basic.DropdownEntry
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.FloatingToolbar
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.PullToRefresh
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.icon.extended.Sort
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.padding
 
 private val sortOptions = listOf("popular", "popular-today", "popular-week")
@@ -82,23 +74,23 @@ fun HomeScreen(
     val currentSort by viewModel.currentSort.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
     val listState = rememberLazyListState()
-    val pullToRefreshState = rememberPullToRefreshState()
+    val pullToRefreshState = rememberAppPullToRefreshState()
     val refreshTexts = listOf(
         stringResource(R.string.pull_down_to_refresh),
         stringResource(R.string.release_to_refresh),
         stringResource(R.string.refreshing),
         stringResource(R.string.refresh_successfully)
     )
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
+    val topAppBarScrollBehavior = rememberAppScrollBehavior()
 
     val sortLabels = sortOptions.map { sortOptionLabel(it) }
-    val backdrop = rememberSurfaceBackdrop()
+    val backdrop = rememberAppBackdrop()
 
     val sortMenuEntries = remember(currentSort) {
         listOf(
-            DropdownEntry(
+            AppDropdownEntry(
                 items = sortOptions.mapIndexed { index, option ->
-                    DropdownItem(
+                    AppDropdownItem(
                         text = sortLabels[index],
                         selected = option == currentSort,
                         onClick = { viewModel.setSort(option) }
@@ -121,7 +113,7 @@ fun HomeScreen(
 
     val menuState = rememberAppMenuState()
     Box(modifier = Modifier.fillMaxSize()) {
-    Scaffold(
+    AppScaffold(
         contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             AppTopBar(
@@ -131,13 +123,14 @@ fun HomeScreen(
                 actions = {
                     AppMenuTrigger(
                         state = menuState,
+                        backdrop = backdrop,
                         entries = sortMenuEntries,
-                        icon = MiuixIcons.Sort,
+                        icon = AppIcons.Sort,
                         contentDescription = "Sort",
                     )
                     AppIconButton(
                         onClick = onSearchClick,
-                        icon = MiuixIcons.Search,
+                        icon = AppIcons.Search,
                         contentDescription = "Search"
                     )
                 }
@@ -148,7 +141,7 @@ fun HomeScreen(
             Modifier
                 .fillMaxSize()
                 .then(
-                    if (backdrop != null) Modifier.layerBackdrop(backdrop)
+                    if (backdrop != null) Modifier.appLayerBackdrop(backdrop)
                     else Modifier
                 )
         ) {
@@ -158,7 +151,7 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        InfiniteProgressIndicator()
+                        AppInfiniteProgressIndicator()
                     }
                 }
 
@@ -168,7 +161,7 @@ fun HomeScreen(
                         top = innerPadding.calculateTopPadding() + 8.dp,
                         bottom = innerPadding.calculateBottomPadding() + bottomNavPadding + 80.dp
                     )
-                    PullToRefresh(
+                    AppPullToRefresh(
                         isRefreshing = isRefreshing,
                         onRefresh = { viewModel.refresh() },
                         pullToRefreshState = pullToRefreshState,
@@ -180,8 +173,8 @@ fun HomeScreen(
                             state = listState,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .overscroll(rememberOverscrollEffect())
-                                .scrollEndHaptic(),
+                                .overscroll(rememberAppOverscrollEffect())
+                                .appScrollEndHaptic(),
                             contentPadding = contentPadding,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -195,36 +188,36 @@ fun HomeScreen(
                         }
                     }
 
-                    FloatingToolbar(
+                    AppFloatingToolbar(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = bottomNavPadding)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
+                            AppIconButton(
                                 onClick = { viewModel.previousPage() },
                                 modifier = Modifier.size(32.dp)
                             ) {
-                                Icon(
-                                    MiuixIcons.ChevronBackward,
+                                AppIcon(
+                                    AppIcons.ChevronBackward,
                                     contentDescription = stringResource(R.string.previous_page),
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
 
-                            Text(
+                            AppText(
                                 text = "${state.currentPage} / ${state.numPages}",
-                                style = MiuixTheme.textStyles.body1,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                style = AppTheme.textStyles.body1,
+                                color = AppTheme.colors.onSurfaceVariantSummary,
                                 modifier = Modifier.padding(horizontal = 4.dp)
                             )
 
-                            IconButton(
+                            AppIconButton(
                                 onClick = { viewModel.nextPage() },
                                 modifier = Modifier.size(32.dp)
                             ) {
-                                Icon(
-                                    MiuixIcons.ChevronForward,
+                                AppIcon(
+                                    AppIcons.ChevronForward,
                                     contentDescription = stringResource(R.string.next_page),
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -242,7 +235,7 @@ fun HomeScreen(
     AppMenuOverlay(
         state = menuState,
         entries = sortMenuEntries,
-        icon = MiuixIcons.Sort,
+        icon = AppIcons.Sort,
         backdrop = backdrop,
     )
     }

@@ -102,21 +102,24 @@ fun AppNavigationBar(
         UiStyle.MIUIX -> MiuixAppNavigationBar(items, currentRoute, onNavigate, backdrop?.miuix, useFloating, floatingPosition, modifier)
         UiStyle.COUI -> {
             if (useFloating) {
-                FloatingNavigationBar(
-                    modifier = modifier,
-                    horizontalAlignment = when (floatingPosition) {
-                        1 -> Alignment.Start
-                        2 -> Alignment.End
-                        else -> Alignment.CenterHorizontally
-                    },
-                ) {
-                    items.forEach { item ->
-                        FloatingNavigationBarItem(
-                            selected = currentRoute == item.route,
-                            onClick = { onNavigate(item.route) },
-                            icon = item.icon,
-                            label = stringResource(item.labelResId),
-                        )
+                CouiMaterialBackdrop(backdrop) {
+                    FloatingNavigationBar(
+                        materialEffect = backdrop != null,
+                        modifier = modifier,
+                        horizontalAlignment = when (floatingPosition) {
+                            1 -> Alignment.Start
+                            2 -> Alignment.End
+                            else -> Alignment.CenterHorizontally
+                        },
+                    ) {
+                        items.forEach { item ->
+                            FloatingNavigationBarItem(
+                                selected = currentRoute == item.route,
+                                onClick = { onNavigate(item.route) },
+                                icon = item.icon,
+                                label = stringResource(item.labelResId),
+                            )
+                        }
                     }
                 }
             } else {

@@ -344,4 +344,12 @@
     <string name="ui_style">UI style</string>
     <string name="ui_style_miuix">Classic</string>
     <string name="ui_style_coui">ColorOS</string>
+    <string name="about_name">Name</string>
+    <string name="about_package">Package name</string>
+    <string name="about_group_details">Details</string>
+    <string name="about_version_label">Version</string>
+    <string name="about_design_language">Design language</string>
+    <string name="about_platforms">Platform</string>
+    <string name="about_group_community">Community</string>
+    <string name="about_group_legal">Legal</string>
 </resources>

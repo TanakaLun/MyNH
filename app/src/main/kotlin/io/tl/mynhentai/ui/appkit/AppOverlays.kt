@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import io.github.suqi8.coui.kmp.blur.MaterialBlurDefaults
+import io.github.suqi8.coui.kmp.blur.couiMaterialBlur
+import io.github.suqi8.coui.kmp.layout.DialogDefaults
+import io.github.suqi8.coui.kmp.layout.BottomSheetDefaults
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import io.github.suqi8.coui.kmp.basic.Button
@@ -30,15 +35,17 @@ fun AppDropdownPreference(
 ) {
     when (LocalUiStyle.current) {
         UiStyle.MIUIX -> MiuixAppDropdownPreference(title, items, selectedIndex, onSelectedIndexChange, backdrop?.miuix, modifier, enabled, summary)
-        UiStyle.COUI -> OverlayDropdownPreference(
-            title = title,
-            items = items,
-            selectedIndex = selectedIndex.coerceIn(0, items.lastIndex.coerceAtLeast(0)),
-            onSelectedIndexChange = onSelectedIndexChange,
-            modifier = modifier,
-            enabled = enabled,
-            summary = summary,
-        )
+        UiStyle.COUI -> CouiPopupMaterial(backdrop) {
+            OverlayDropdownPreference(
+                title = title,
+                items = items,
+                selectedIndex = selectedIndex.coerceIn(0, items.lastIndex.coerceAtLeast(0)),
+                onSelectedIndexChange = onSelectedIndexChange,
+                modifier = modifier,
+                enabled = enabled,
+                summary = summary,
+            )
+        }
     }
 }
 
@@ -56,6 +63,10 @@ fun AppBottomSheet(
     when (LocalUiStyle.current) {
         UiStyle.MIUIX -> MiuixAppBottomSheet(show, title, onDismissRequest, backdrop?.miuix, onDismissFinished, startAction, endAction, content)
         UiStyle.COUI -> OverlayBottomSheet(
+            backgroundModifier = backdrop?.coui?.let {
+                Modifier.couiMaterialBlur(it, MaterialBlurDefaults.bottomSheet(AppTheme.isDark))
+            } ?: Modifier,
+            backgroundColor = if (backdrop?.coui != null) Color.Transparent else BottomSheetDefaults.backgroundColor(),
             show = show,
             title = title,
             onDismissRequest = onDismissRequest,
@@ -82,6 +93,10 @@ fun AppDialog(
     when (LocalUiStyle.current) {
         UiStyle.MIUIX -> MiuixAppDialog(show, title, onDismissRequest, backdrop?.miuix, summary, renderInRootScaffold, onDismissFinished, content)
         UiStyle.COUI -> OverlayDialog(
+            backgroundModifier = backdrop?.coui?.let {
+                Modifier.couiMaterialBlur(it, MaterialBlurDefaults.dialog(AppTheme.isDark))
+            } ?: Modifier,
+            backgroundColor = if (backdrop?.coui != null) Color.Transparent else DialogDefaults.backgroundColor(),
             show = show,
             title = title,
             summary = summary,
@@ -129,11 +144,14 @@ fun AppMenuTrigger(
     icon: ImageVector,
     contentDescription: String?,
     glassIcon: ImageVector = icon,
+    backdrop: AppBackdrop? = null,
 ) {
     when (LocalUiStyle.current) {
         UiStyle.MIUIX -> MiuixAppMenuTrigger(state, entries.map { it.miuix() }, icon, contentDescription, glassIcon)
-        UiStyle.COUI -> OverlayIconDropdownMenu(entries = entries.map { it.coui() }) {
-            Icon(icon, contentDescription)
+        UiStyle.COUI -> CouiPopupMaterial(backdrop) {
+            OverlayIconDropdownMenu(entries = entries.map { it.coui() }) {
+                Icon(icon, contentDescription)
+            }
         }
     }
 }

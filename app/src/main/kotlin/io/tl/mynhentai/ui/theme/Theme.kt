@@ -6,6 +6,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.movableContentOf
+import io.tl.mynhentai.data.local.PowerSaveModeTracker
+import io.github.suqi8.coui.kmp.effect.LocalCOUIMaterialEffectEnabled
+import io.tl.mynhentai.ui.appkit.appIsRuntimeShaderSupported
 import io.tl.mynhentai.ui.appkit.LocalUiStyle
 import io.tl.mynhentai.ui.appkit.UiStyle
 import io.tl.mynhentai.ui.components.SurfaceEffect
@@ -40,11 +43,18 @@ fun MyNHentaiTheme(
         surfaceEffect
     }
     // Move the same composition between providers so remembers in navigation and pages survive.
+    val powerSaveTracker: PowerSaveModeTracker = koinInject()
+    val powerSave by powerSaveTracker.isPowerSaveMode.collectAsState()
+    val materialEnabled = effectiveEffect != SurfaceEffect.NONE && !powerSave && appIsRuntimeShaderSupported()
     val themedContent = remember { movableContentOf<@Composable () -> Unit> { it() } }
     CompositionLocalProvider(LocalUiStyle provides style, LocalSurfaceEffect provides effectiveEffect) {
         when (style) {
             UiStyle.MIUIX -> MiuixTheme(controller = controller) { themedContent(content) }
-            UiStyle.COUI -> COUITheme(controller = couiController) { themedContent(content) }
+            UiStyle.COUI -> COUITheme(controller = couiController) {
+                CompositionLocalProvider(LocalCOUIMaterialEffectEnabled provides materialEnabled) {
+                    themedContent(content)
+                }
+            }
         }
     }
 }
