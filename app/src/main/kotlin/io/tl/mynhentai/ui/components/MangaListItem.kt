@@ -18,8 +18,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +47,8 @@ fun MangaListItem(
     onLongClick: (() -> Unit)? = null,
     isSelected: Boolean = false,
     modifier: Modifier = Modifier,
-    enableCoverTransition: Boolean = true
+    enableCoverTransition: Boolean = true,
+    compactSelectionIndicator: Boolean = false,
 ) {
     val language = TagHelper.getLanguage(manga.tagIds)
     if (enableCoverTransition) {
@@ -56,6 +59,7 @@ fun MangaListItem(
             onItemClick = onItemClick,
             onLongClick = onLongClick,
             isSelected = isSelected,
+            compactSelectionIndicator = compactSelectionIndicator,
             modifier = modifier,
         )
     } else {
@@ -68,7 +72,7 @@ fun MangaListItem(
             onClick = onItemClick,
             onLongPress = onLongClick,
         ) {
-            MangaListItemContent(manga, imageUrl, language, isSelected, null)
+            MangaListItemContent(manga, imageUrl, language, isSelected, compactSelectionIndicator, null)
         }
     }
 }
@@ -81,6 +85,7 @@ private fun MangaListItemWithCoverTransition(
     onItemClick: () -> Unit,
     onLongClick: (() -> Unit)?,
     isSelected: Boolean,
+    compactSelectionIndicator: Boolean,
     modifier: Modifier,
 ) {
     val source = rememberMangaCoverSource(
@@ -100,7 +105,7 @@ private fun MangaListItemWithCoverTransition(
         },
         onLongPress = onLongClick,
     ) {
-        MangaListItemContent(manga, imageUrl, language, isSelected, source)
+        MangaListItemContent(manga, imageUrl, language, isSelected, compactSelectionIndicator, source)
     }
 }
 
@@ -110,6 +115,7 @@ private fun MangaListItemContent(
     imageUrl: String,
     language: String?,
     isSelected: Boolean,
+    compactSelectionIndicator: Boolean,
     source: MangaCoverSource?
 ) {
     Row(
@@ -133,23 +139,41 @@ private fun MangaListItemContent(
             )
 
             if (isSelected) {
-                Box(
-                    modifier = Modifier
-                        .width(100.dp)
-                        .aspectRatio(
-                            if (manga.thumbnailWidth > 0 && manga.thumbnailHeight > 0) manga.thumbnailWidth.toFloat() / manga.thumbnailHeight
-                            else 0.7f
+                if (compactSelectionIndicator) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp)
+                            .size(24.dp)
+                            .background(AppTheme.colors.primary, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AppIcon(
+                            imageVector = AppIcons.Ok,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = AppTheme.colors.onPrimary,
                         )
-                        .clip(cardShape)
-                        .background(Color.Black.copy(alpha = 0.5f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AppIcon(
-                        imageVector = AppIcons.Ok,
-                        contentDescription = null,
-                        modifier = Modifier.padding(8.dp),
-                        tint = Color.White
-                    )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .width(100.dp)
+                            .aspectRatio(
+                                if (manga.thumbnailWidth > 0 && manga.thumbnailHeight > 0) manga.thumbnailWidth.toFloat() / manga.thumbnailHeight
+                                else 0.7f
+                            )
+                            .clip(cardShape)
+                            .background(Color.Black.copy(alpha = 0.5f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AppIcon(
+                            imageVector = AppIcons.Ok,
+                            contentDescription = null,
+                            modifier = Modifier.padding(8.dp),
+                            tint = Color.White
+                        )
+                    }
                 }
             }
         }

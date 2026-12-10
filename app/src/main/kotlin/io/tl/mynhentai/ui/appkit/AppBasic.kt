@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -19,8 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -226,69 +227,31 @@ fun AppInfiniteProgressIndicator(
 
 @Composable
 fun AppTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     modifier: Modifier = Modifier,
     label: String = "",
     useLabelAsPlaceholder: Boolean = false,
     singleLine: Boolean = false,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    outputTransformation: OutputTransformation? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
     when (LocalUiStyle.current) {
         UiStyle.MIUIX -> top.yukonga.miuix.kmp.basic.TextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = state,
             modifier = modifier,
             label = label,
             useLabelAsPlaceholder = useLabelAsPlaceholder,
-            singleLine = singleLine,
-            visualTransformation = visualTransformation,
+            lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
+            outputTransformation = outputTransformation,
             keyboardOptions = keyboardOptions,
         )
         UiStyle.COUI -> io.github.suqi8.coui.kmp.basic.TextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = state,
             modifier = modifier,
             label = label,
             useLabelAsPlaceholder = useLabelAsPlaceholder,
-            singleLine = singleLine,
-            visualTransformation = visualTransformation,
-            keyboardOptions = keyboardOptions,
-        )
-    }
-}
-
-@Composable
-fun AppTextField(
-    value: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit,
-    modifier: Modifier = Modifier,
-    label: String = "",
-    useLabelAsPlaceholder: Boolean = false,
-    singleLine: Boolean = false,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-) {
-    when (LocalUiStyle.current) {
-        UiStyle.MIUIX -> top.yukonga.miuix.kmp.basic.TextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = modifier,
-            label = label,
-            useLabelAsPlaceholder = useLabelAsPlaceholder,
-            singleLine = singleLine,
-            visualTransformation = visualTransformation,
-            keyboardOptions = keyboardOptions,
-        )
-        UiStyle.COUI -> io.github.suqi8.coui.kmp.basic.TextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = modifier,
-            label = label,
-            useLabelAsPlaceholder = useLabelAsPlaceholder,
-            singleLine = singleLine,
-            visualTransformation = visualTransformation,
+            lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
+            outputTransformation = outputTransformation,
             keyboardOptions = keyboardOptions,
         )
     }

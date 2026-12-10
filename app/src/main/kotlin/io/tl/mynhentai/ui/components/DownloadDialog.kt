@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -32,7 +30,7 @@ fun DownloadDialog(
     onArchive: (filename: String, format: String) -> Unit,
     onCache: () -> Unit
 ) {
-    var filename by remember { mutableStateOf(detail.title.pretty ?: detail.title.english ?: "gallery_${detail.id}") }
+    val filename = rememberTextFieldState(initialText = detail.title.pretty ?: detail.title.english ?: "gallery_${detail.id}")
 
     AppDialog(
         show = true,
@@ -42,8 +40,7 @@ fun DownloadDialog(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AppTextField(
-                value = filename,
-                onValueChange = { filename = it },
+                state = filename,
                 label = stringResource(R.string.filename),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -67,12 +64,12 @@ fun DownloadDialog(
                 ) {
                     AppDialogButton(
                         text = stringResource(R.string.download_as_cbz),
-                        onClick = { onArchive(filename, "cbz") },
+                        onClick = { onArchive(filename.text.toString(), "cbz") },
                         modifier = Modifier.weight(1f)
                     )
                     AppDialogButton(
                         text = stringResource(R.string.download_as_zip),
-                        onClick = { onArchive(filename, "zip") },
+                        onClick = { onArchive(filename.text.toString(), "zip") },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -85,7 +82,7 @@ fun DownloadDialog(
                 if (!archiveAvailable) {
                     AppDialogButton(
                         text = stringResource(R.string.download_pages_zip),
-                        onClick = { onDownload(filename, DownloadManager.defaultDownloadPath) },
+                        onClick = { onDownload(filename.text.toString(), DownloadManager.defaultDownloadPath) },
                         modifier = Modifier.weight(1f),
                         primary = true
                     )

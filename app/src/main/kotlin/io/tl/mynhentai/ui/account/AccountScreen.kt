@@ -46,6 +46,9 @@ import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,8 +64,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.tl.mynhentai.R
@@ -91,10 +93,14 @@ fun AccountScreen(
     val snackbarHostState = remember { AppSnackbarHostState() }
     var showKeyDialog by remember { mutableStateOf(false) }
     var showUnbindDialog by remember { mutableStateOf(false) }
-    var keyInput by remember { mutableStateOf(TextFieldValue("")) }
+    val keyInput = rememberTextFieldState()
 
     val topAppBarScrollBehavior = rememberAppScrollBehavior()
     val backdrop = rememberAppBackdrop()
+
+    LaunchedEffect(keyInput.text) {
+        if (bindError != null) viewModel.clearBindError()
+    }
 
     LaunchedEffect(event?.id) {
         event?.let { current ->
@@ -105,7 +111,7 @@ fun AccountScreen(
             snackbarHostState.showSnackbar(message)
             if (current.messageRes == R.string.account_bound_success && showKeyDialog) {
                 showKeyDialog = false
-                keyInput = TextFieldValue("")
+                keyInput.setTextAndPlaceCursorAtEnd("")
                 viewModel.clearBindError()
             }
             viewModel.dismissEvent()
@@ -123,7 +129,7 @@ fun AccountScreen(
     val boundUserId = state.account?.profile?.id
     LaunchedEffect(boundUserId) {
         if (boundUserId == null && showKeyDialog && !state.binding) {
-            keyInput = TextFieldValue("")
+            keyInput.setTextAndPlaceCursorAtEnd("")
         }
     }
 
@@ -144,16 +150,14 @@ fun AccountScreen(
                     color = AppTheme.colors.onSurfaceVariantSummary
                 )
                 AppTextField(
-                    value = keyInput,
-                    onValueChange = {
-                        keyInput = it
-                        if (bindError != null) viewModel.clearBindError()
-                    },
+                    state = keyInput,
                     modifier = Modifier.fillMaxWidth(),
                     label = stringResource(R.string.account_key_label),
                     useLabelAsPlaceholder = true,
                     singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
+                    outputTransformation = OutputTransformation {
+                        replace(0, length, "•".repeat(length))
+                    },
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done
@@ -195,7 +199,7 @@ fun AccountScreen(
                                 ?.coerceToText(context)
                                 ?.toString()
                                 ?.trim()
-                            if (!text.isNullOrBlank()) keyInput = TextFieldValue(text)
+                            if (!text.isNullOrBlank()) keyInput.setTextAndPlaceCursorAtEnd(text)
                         },
                         modifier = Modifier.weight(1f)
                     )
@@ -205,7 +209,7 @@ fun AccountScreen(
                         } else {
                             stringResource(R.string.account_verify_bind)
                         },
-                        onClick = { viewModel.bind(keyInput.text) },
+                        onClick = { viewModel.bind(keyInput.text.toString()) },
                         enabled = keyInput.text.isNotBlank() && !state.binding,
                         primary = true,
                         modifier = Modifier.weight(1f)
@@ -490,6 +494,13 @@ fun AccountScreen(
                 }
             }
         }
+    }
+}
+
+private fun TextFieldState.setTextAndPlaceCursorAtEnd(text: String) {
+    edit {
+        replace(0, length, text)
+        selection = TextRange(text.length)
     }
 }
 

@@ -252,8 +252,7 @@ internal fun PageTurnSurface(
                         var up = false
                         var longPressed = false
                         var gestureActive = true
-                        var longPressJob: Job? = null
-                        longPressJob = scope.launch {
+                        val longPressJob = scope.launch {
                             delay(viewConfiguration.longPressTimeoutMillis)
                             if (gestureActive && !captured && !up && !settling) {
                                 longPressed = true
@@ -274,10 +273,10 @@ internal fun PageTurnSurface(
                             if (!captured && abs(dx) > viewConfiguration.touchSlop && abs(dx) > abs(dy)) {
                                 forward = dx < 0
                                 captured = true
-                                longPressJob?.cancel()
+                                longPressJob.cancel()
                                 begin(forward, false)
                             } else if (!captured && (abs(dx) > viewConfiguration.touchSlop || abs(dy) > viewConfiguration.touchSlop)) {
-                                longPressJob?.cancel()
+                                longPressJob.cancel()
                             }
                             if (captured) {
                                 change.consume()
@@ -286,7 +285,7 @@ internal fun PageTurnSurface(
                             }
                         }
                         gestureActive = false
-                        longPressJob?.cancel()
+                        longPressJob.cancel()
                         onActive()
                         if (captured) {
                             val v = velocity.calculateVelocity().x * if (forward) -1f else 1f

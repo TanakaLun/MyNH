@@ -22,6 +22,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import kotlin.ConsistentCopyVisibility
 import coil.compose.AsyncImagePainter
 import io.tl.mynhentai.ui.navigation.AppRoute
 import kotlinx.coroutines.flow.first
@@ -30,6 +31,7 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
 
 /** In-memory handoff of the image already displayed by the tapped item. */
+@ConsistentCopyVisibility
 data class MangaCoverPreview internal constructor(
     val galleryId: Long,
     val imageUrl: String,

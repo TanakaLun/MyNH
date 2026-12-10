@@ -286,7 +286,7 @@ class DownloadService : Service() {
                                 response.use {
                                     if (!response.isSuccessful) throw IOException(if (response.code == 429) getString(R.string.error_http_429)
                                         else getString(R.string.error_http_status, response.code))
-                                    val body = response.body ?: throw IOException(getString(R.string.error_empty_response))
+                                    val body = response.body
                                     body.byteStream().use { input -> AtomicPageTransfer.write(input, file, body.contentLength()) { bytes ->
                                         if (!continuation.isActive) throw CancellationException()
                                         progress(bytes, body.contentLength())

@@ -197,6 +197,7 @@ fun DownloadOverlayRoot(
                         onLongClick = { selectedIds = selectedIds + task.id },
                         isSelected = selected,
                         enableCoverTransition = false,
+                        compactSelectionIndicator = true,
                     )
                     val kind = stringResource(when (task.kind) {
                         DownloadKind.CACHE -> R.string.cache_download
