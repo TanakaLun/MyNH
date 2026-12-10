@@ -44,23 +44,24 @@ fun MangaListItem(
     onItemClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     isSelected: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enableCoverTransition: Boolean = true
 ) {
     val language = TagHelper.getLanguage(manga.tagIds)
-    val source = rememberMangaCoverSource(
+    val source = if (enableCoverTransition) rememberMangaCoverSource(
         galleryId = manga.id,
         imageUrl = imageUrl,
         width = manga.thumbnailWidth,
         height = manga.thumbnailHeight,
         title = manga.englishTitle ?: manga.japaneseTitle ?: stringResource(R.string.untitled)
-    )
+    ) else null
 
     AppCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = 8.dp,
         insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp),
         onClick = {
-            source.prepare()
+            source?.prepare()
             onItemClick()
         },
         onLongPress = onLongClick
@@ -75,7 +76,7 @@ private fun MangaListItemContent(
     imageUrl: String,
     language: String?,
     isSelected: Boolean,
-    source: MangaCoverSource
+    source: MangaCoverSource?
 ) {
     Row(
         modifier = Modifier.padding(8.dp),
@@ -91,10 +92,10 @@ private fun MangaListItemContent(
                         if (manga.thumbnailWidth > 0 && manga.thumbnailHeight > 0) manga.thumbnailWidth.toFloat() / manga.thumbnailHeight
                         else 0.7f
                     )
-                    .mangaCoverTransition(source)
+                    .then(if (source != null) Modifier.mangaCoverTransition(source) else Modifier)
                     .clip(cardShape),
                 contentScale = ContentScale.Crop,
-                onSuccess = source::onSuccess
+                onSuccess = { source?.onSuccess(it) }
             )
 
             if (isSelected) {

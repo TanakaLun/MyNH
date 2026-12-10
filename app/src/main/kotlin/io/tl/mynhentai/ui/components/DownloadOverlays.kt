@@ -191,6 +191,7 @@ fun DownloadOverlayRoot(bottomClearance: Dp = 0.dp, content: @Composable () -> U
                         },
                         onLongClick = { selectedIds = selectedIds + task.id },
                         isSelected = selected,
+                        enableCoverTransition = false,
                     )
                     val kind = stringResource(when (task.kind) {
                         DownloadKind.CACHE -> R.string.cache_download
