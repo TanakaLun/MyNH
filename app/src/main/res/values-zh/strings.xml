@@ -65,7 +65,7 @@
     <string name="favorite">收藏</string>
     <string name="favorited">已收藏</string>
     <string name="pages_preview">页面预览</string>
-    <string name="pages_favorites_format">%d 页 · %d 次收藏</string>
+    <string name="pages_favorites_format">%1$d 页 · %2$d 次收藏</string>
 
     <!-- Blacklist -->
     <string name="blacklist_tag">黑名单标签</string>
@@ -342,7 +342,7 @@
     <string name="download_archive_failed">获取下载地址失败</string>
     <string name="download_cache_missing">离线元数据已删除。请打开作品并重新缓存。</string>
     <string name="ui_style">UI 样式</string>
-    <string name="ui_style_miuix">MiuiX</string>
+    <string name="ui_style_miuix">Miuix</string>
     <string name="ui_style_coui">ColorOS</string>
     <string name="about_name">名称</string>
     <string name="about_package">软件包名</string>

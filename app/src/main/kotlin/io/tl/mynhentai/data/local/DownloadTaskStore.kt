@@ -34,6 +34,10 @@ data class DownloadTask(
     val restored: Boolean = false,
     val completedPages: Int = 0,
     val updatedAt: Long = System.currentTimeMillis(),
+    /** Resolved cover URL retained so queue entries can render a cover after navigation. */
+    val thumbnail: String = "",
+    val thumbnailWidth: Int = 1,
+    val thumbnailHeight: Int = 1,
 ) {
     val resumable: Boolean get() = status == DownloadStatus.QUEUED || status == DownloadStatus.RUNNING
 }
@@ -70,6 +74,9 @@ class DownloadTaskStore(val rootDir: File) {
         directory: String? = null,
         targetDir: String? = null,
         archiveFormat: String = "cbz",
+        thumbnail: String = "",
+        thumbnailWidth: Int = 1,
+        thumbnailHeight: Int = 1,
     ): DownloadTask = synchronized(lock) {
         load()
         val id = "${kind.name.lowercase()}_$galleryId"
@@ -77,11 +84,14 @@ class DownloadTaskStore(val rootDir: File) {
         if (existing?.resumable == true) return@synchronized existing
         if (existing != null && existing.status != DownloadStatus.COMPLETED) {
             return@synchronized existing.copy(status = DownloadStatus.QUEUED, error = null, restored = false,
-                title = title, pages = pages.map { DownloadPage(it.first, it.second) }).also(::save)
+                title = title, pages = pages.map { DownloadPage(it.first, it.second) },
+                thumbnail = thumbnail, thumbnailWidth = thumbnailWidth, thumbnailHeight = thumbnailHeight
+            ).also(::save)
         }
         val task = DownloadTask(
             id, kind, galleryId, title, pages.map { DownloadPage(it.first, it.second) },
             directory ?: File(rootDir.parentFile, "download_staging/$id").absolutePath, targetDir, archiveFormat,
+            thumbnail = thumbnail, thumbnailWidth = thumbnailWidth, thumbnailHeight = thumbnailHeight,
         )
         save(task)
         task

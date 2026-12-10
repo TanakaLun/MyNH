@@ -49,7 +49,6 @@ import io.tl.mynhentai.R
 import io.tl.mynhentai.ui.components.MangaListItem
 import io.tl.mynhentai.ui.components.NetworkErrorDialog
 import org.koin.androidx.compose.koinViewModel
-import androidx.compose.foundation.layout.padding
 
 private val sortOptions = listOf("popular", "popular-today", "popular-week")
 
@@ -144,7 +143,11 @@ fun HomeScreen(
                     modifier = Modifier
                         .padding(bottom = bottomNavPadding)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.padding(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         AppIconButton(
                             onClick = { viewModel.previousPage() },
                             modifier = Modifier.size(32.dp)
@@ -160,7 +163,6 @@ fun HomeScreen(
                             text = "${state.currentPage} / ${state.numPages}",
                             style = AppTheme.textStyles.body1,
                             color = AppTheme.colors.onSurfaceVariantSummary,
-                            modifier = Modifier.padding(horizontal = 4.dp)
                         )
 
                         AppIconButton(

@@ -2,6 +2,7 @@ package io.tl.mynhentai.ui.appkit
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -55,6 +56,8 @@ fun AppBottomSheet(
     title: String,
     onDismissRequest: () -> Unit,
     backdrop: AppBackdrop?,
+    handlePanel: Boolean = false,
+    enableWindowDim: Boolean = true,
     onDismissFinished: (() -> Unit)? = null,
     startAction: (@Composable () -> Unit)? = null,
     endAction: (@Composable () -> Unit)? = null,
@@ -67,6 +70,8 @@ fun AppBottomSheet(
                 Modifier.couiMaterialBlur(it, MaterialBlurDefaults.bottomSheet(AppTheme.isDark))
             } ?: Modifier,
             backgroundColor = if (backdrop?.coui != null) Color.Transparent else BottomSheetDefaults.backgroundColor(),
+            handlePanel = handlePanel,
+            enableWindowDim = enableWindowDim,
             show = show,
             title = title,
             onDismissRequest = onDismissRequest,
@@ -74,7 +79,13 @@ fun AppBottomSheet(
             startAction = startAction,
             endAction = endAction,
         ) {
-            Box(Modifier.padding(horizontal = 24.dp)) { content() }
+            Box(
+                Modifier
+                    .padding(horizontal = 24.dp)
+                    .then(if (handlePanel) Modifier.fillMaxSize() else Modifier),
+            ) {
+                content()
+            }
         }
     }
 }

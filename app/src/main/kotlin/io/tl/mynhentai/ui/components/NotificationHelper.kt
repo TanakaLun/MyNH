@@ -3,12 +3,16 @@ package io.tl.mynhentai.ui.components
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.text.TextUtils
 import androidx.core.app.NotificationCompat
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.local.DownloadKind
+import io.tl.mynhentai.MainActivity
 import java.util.Locale
 
 object NotificationHelper {
@@ -51,7 +55,9 @@ object NotificationHelper {
         showProgress: Boolean,
         promoted: Boolean,
         shortText: String?,
+        galleryId: Long? = null,
     ): Notification {
+        val openIntent = galleryId?.let { detailIntent(context, it) }
         if (promoted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             val builder = Notification.Builder(context, CHANNEL_ID)
                 .setContentTitle(title)
@@ -70,6 +76,13 @@ object NotificationHelper {
                         }
                     }
                 )
+            if (openIntent != null) {
+                builder.setContentIntent(openIntent)
+                builder.addAction(Notification.Action.Builder(
+                    android.graphics.drawable.Icon.createWithResource(context, android.R.drawable.ic_menu_view),
+                    context.getString(R.string.notification_open), openIntent
+                ).build())
+            }
             if (shortText != null) builder.setShortCriticalText(shortText)
             return builder.build()
         }
@@ -85,6 +98,10 @@ object NotificationHelper {
         if (showProgress) {
             builder.setProgress(100, percent ?: 0, percent == null)
         }
+        if (openIntent != null) {
+            builder.setContentIntent(openIntent)
+            builder.addAction(android.R.drawable.ic_menu_view, context.getString(R.string.notification_open), openIntent)
+        }
         return builder.build()
     }
 
@@ -93,6 +110,7 @@ object NotificationHelper {
         kind: DownloadKind,
         title: String,
         extraLine: String?,
+        galleryId: Long? = null,
     ): Notification {
         val builder = NotificationCompat.Builder(context, CHANNEL_RESULT_ID)
             .setContentTitle(context.getString(
@@ -105,6 +123,7 @@ object NotificationHelper {
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
+            .setContentIntent(galleryId?.let { detailIntent(context, it) })
         if (!TextUtils.isEmpty(title)) {
             builder.setContentText(title)
         }
@@ -119,6 +138,7 @@ object NotificationHelper {
         kind: DownloadKind,
         title: String,
         error: String,
+        galleryId: Long? = null,
     ): Notification {
         return NotificationCompat.Builder(context, CHANNEL_RESULT_ID)
             .setContentTitle(context.getString(
@@ -132,7 +152,22 @@ object NotificationHelper {
             .setSmallIcon(android.R.drawable.stat_sys_warning)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
+            .setContentIntent(galleryId?.let { detailIntent(context, it) })
             .build()
+    }
+
+    private fun detailIntent(context: Context, galleryId: Long): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            data = Uri.parse("https://nhentai.net/g/$galleryId")
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            context,
+            (galleryId xor (galleryId ushr 32)).toInt(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     fun formatBytes(bytes: Long): String {

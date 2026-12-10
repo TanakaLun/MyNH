@@ -70,12 +70,12 @@ private const val PROJECT_URL = "https://github.com/TanakaLun/MyNH"
 fun AboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
     when (LocalUiStyle.current) {
         UiStyle.COUI -> AppCouiAboutPage(onBack, onLicensesClick)
-        UiStyle.MIUIX -> ClassicAboutScreen(onBack, onLicensesClick)
+        UiStyle.MIUIX -> MiuixAboutScreen(onBack, onLicensesClick)
     }
 }
 
 @Composable
-private fun ClassicAboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
+private fun MiuixAboutScreen(onBack: () -> Unit, onLicensesClick: () -> Unit) {
     val listState = rememberLazyListState()
     val scrollBehavior = rememberAppScrollBehavior()
     val contentUnderTopBar by remember(listState) {

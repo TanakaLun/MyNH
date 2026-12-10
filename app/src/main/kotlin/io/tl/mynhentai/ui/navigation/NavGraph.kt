@@ -191,7 +191,15 @@ fun MainNavGraph(
         else -> NavTransitions.MiuixDefault
     }
 
-    DownloadOverlayRoot(bottomClearance = overlayBottomClearance) {
+    val showQueueFab = when (navigator.current()) {
+        is AppRoute.Main, is AppRoute.SearchResults, is AppRoute.Detail, is AppRoute.Account -> true
+        else -> false
+    }
+
+    DownloadOverlayRoot(
+        bottomClearance = overlayBottomClearance,
+        showQueueFab = showQueueFab,
+    ) {
     MangaCoverTransitionHost(routes = backStack.toList(), enabled = backAnimStyle != "none") {
     NavDisplay(
         backStack = backStack,

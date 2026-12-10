@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
@@ -50,7 +49,11 @@ import org.koin.compose.koinInject
  * reports finished tasks while the app is in the foreground. Wraps the whole navigation graph.
  */
 @Composable
-fun DownloadOverlayRoot(bottomClearance: Dp = 0.dp, content: @Composable () -> Unit) {
+fun DownloadOverlayRoot(
+    bottomClearance: Dp = 0.dp,
+    showQueueFab: Boolean = true,
+    content: @Composable () -> Unit,
+) {
     val holder: DownloadStateHolder = koinInject()
     val context = LocalContext.current.applicationContext
     val snackbarHostState = remember { AppSnackbarHostState() }
@@ -75,7 +78,7 @@ fun DownloadOverlayRoot(bottomClearance: Dp = 0.dp, content: @Composable () -> U
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     Box(modifier = Modifier.fillMaxSize()) {
         content()
-        if (tasks.isNotEmpty() && !showQueue) {
+        if (showQueueFab && tasks.isNotEmpty() && !showQueue) {
             Box(
                 modifier = Modifier.align(Alignment.BottomEnd)
                     .padding(end = 16.dp, bottom = overlayBottomClearance + 12.dp),
@@ -121,6 +124,8 @@ fun DownloadOverlayRoot(bottomClearance: Dp = 0.dp, content: @Composable () -> U
         title = if (selectedIds.isEmpty()) stringResource(R.string.download_queue)
         else stringResource(R.string.selected_count, selectedIds.size),
         backdrop = null,
+        handlePanel = true,
+        enableWindowDim = false,
         onDismissRequest = {
             if (selectedIds.isNotEmpty()) selectedIds = emptySet() else showQueue = false
         },
@@ -166,7 +171,7 @@ fun DownloadOverlayRoot(bottomClearance: Dp = 0.dp, content: @Composable () -> U
         },
     ) {
         LazyColumn(
-            modifier = Modifier.heightIn(max = 560.dp),
+            modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(tasks, key = { it.id }) { task ->
@@ -175,15 +180,15 @@ fun DownloadOverlayRoot(bottomClearance: Dp = 0.dp, content: @Composable () -> U
                     id = task.galleryId,
                     mediaId = task.galleryId.toString(),
                     englishTitle = task.title,
-                    thumbnail = "",
-                    thumbnailWidth = 1,
-                    thumbnailHeight = 1,
+                    thumbnail = task.thumbnail,
+                    thumbnailWidth = task.thumbnailWidth,
+                    thumbnailHeight = task.thumbnailHeight,
                     numPages = task.pages.size,
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     MangaListItem(
                         manga = manga,
-                        imageUrl = "",
+                        imageUrl = task.thumbnail,
                         onItemClick = {
                             if (selectedIds.isNotEmpty()) {
                                 selectedIds = if (selected) selectedIds - task.id else selectedIds + task.id
@@ -205,8 +210,15 @@ fun DownloadOverlayRoot(bottomClearance: Dp = 0.dp, content: @Composable () -> U
                         DownloadStatus.COMPLETED -> R.string.download_completed
                         DownloadStatus.CANCELLED -> R.string.download_cancelled
                     })
-                    AppText("$kind · $status", color = AppTheme.colors.onSurfaceVariantSummary)
-                    if (task.pages.isNotEmpty()) AppText(stringResource(R.string.notification_pages_progress, task.completedPages, task.pages.size))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AppText("$kind · $status", color = AppTheme.colors.onSurfaceVariantSummary, modifier = Modifier.weight(1f))
+                        if (task.pages.isNotEmpty()) {
+                            AppText(
+                                stringResource(R.string.notification_pages_progress, task.completedPages, task.pages.size),
+                                color = AppTheme.colors.onSurfaceVariantSummary,
+                            )
+                        }
+                    }
                     if (task.restored && task.resumable) AppText(stringResource(R.string.download_restored))
                     task.error?.let { AppText(it, color = AppTheme.colors.onSurfaceVariantSummary, maxLines = 2) }
                 }

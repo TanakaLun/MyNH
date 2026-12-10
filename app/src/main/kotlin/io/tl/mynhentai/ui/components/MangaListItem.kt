@@ -48,23 +48,57 @@ fun MangaListItem(
     enableCoverTransition: Boolean = true
 ) {
     val language = TagHelper.getLanguage(manga.tagIds)
-    val source = if (enableCoverTransition) rememberMangaCoverSource(
+    if (enableCoverTransition) {
+        MangaListItemWithCoverTransition(
+            manga = manga,
+            imageUrl = imageUrl,
+            language = language,
+            onItemClick = onItemClick,
+            onLongClick = onLongClick,
+            isSelected = isSelected,
+            modifier = modifier,
+        )
+    } else {
+        // Queue overlays are hosted above NavDisplay and have no LocalNavTransitionScope.
+        // Keep this branch completely separate so it never evaluates the transition helper.
+        AppCard(
+            modifier = modifier.fillMaxWidth(),
+            cornerRadius = 8.dp,
+            insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp),
+            onClick = onItemClick,
+            onLongPress = onLongClick,
+        ) {
+            MangaListItemContent(manga, imageUrl, language, isSelected, null)
+        }
+    }
+}
+
+@Composable
+private fun MangaListItemWithCoverTransition(
+    manga: MangaSummary,
+    imageUrl: String,
+    language: String?,
+    onItemClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
+    isSelected: Boolean,
+    modifier: Modifier,
+) {
+    val source = rememberMangaCoverSource(
         galleryId = manga.id,
         imageUrl = imageUrl,
         width = manga.thumbnailWidth,
         height = manga.thumbnailHeight,
-        title = manga.englishTitle ?: manga.japaneseTitle ?: stringResource(R.string.untitled)
-    ) else null
-
+        title = manga.englishTitle ?: manga.japaneseTitle ?: stringResource(R.string.untitled),
+    )
     AppCard(
         modifier = modifier.fillMaxWidth(),
         cornerRadius = 8.dp,
         insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp),
         onClick = {
-            source?.prepare()
+            source.prepare()
             onItemClick()
         },
-        onLongPress = onLongClick
+        onLongPress = onLongClick,
     ) {
         MangaListItemContent(manga, imageUrl, language, isSelected, source)
     }

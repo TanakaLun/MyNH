@@ -4,21 +4,20 @@ import io.tl.mynhentai.ui.appkit.AppIconButton
 import io.tl.mynhentai.ui.appkit.AppIcons
 import io.tl.mynhentai.ui.appkit.AppScaffold
 import io.tl.mynhentai.ui.appkit.AppSnackbarHostState
-import io.tl.mynhentai.ui.appkit.AppTabRow
+import io.tl.mynhentai.ui.appkit.AppSegmentedTabRow
 import io.tl.mynhentai.ui.appkit.AppText
-import io.tl.mynhentai.ui.appkit.AppTextButton
 import io.tl.mynhentai.ui.appkit.AppTheme
 import io.tl.mynhentai.ui.appkit.AppTopBar
 import io.tl.mynhentai.ui.appkit.appLayerBackdrop
 import io.tl.mynhentai.ui.appkit.appScrollEndHaptic
 import io.tl.mynhentai.ui.appkit.rememberAppBackdrop
+import io.tl.mynhentai.ui.appkit.rememberAppFlatBackdrop
 import io.tl.mynhentai.ui.appkit.rememberAppOverscrollEffect
 import io.tl.mynhentai.ui.appkit.rememberAppScrollBehavior
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -91,6 +90,7 @@ fun LibraryScreen(
 
     val topAppBarScrollBehavior = rememberAppScrollBehavior()
     val backdrop = rememberAppBackdrop()
+    val tabBackdrop = rememberAppFlatBackdrop(AppTheme.colors.surface)
 
     AppScaffold(
         contentWindowInsets = WindowInsets(0.dp),
@@ -103,12 +103,30 @@ fun LibraryScreen(
         },
         topBar = {
             AppTopBar(
-                title = if (selectionMode) "Selected ${selectedIds.size}"
+                title = if (selectionMode) stringResource(R.string.selected_count, selectedIds.size)
                     else stringResource(if (downloadedTab) R.string.offline_downloaded else R.string.favorites),
                 backdrop = backdrop,
                 scrollBehavior = topAppBarScrollBehavior,
                 actions = {
-                    if (bound && !downloadedTab) {
+                    if (selectionMode && downloadedTab) {
+                        AppIconButton(
+                            onClick = {
+                                selectedIds.forEach { viewModel.deleteOffline(context.applicationContext, it) }
+                                selectionMode = false
+                                selectedIds = emptySet()
+                            },
+                            icon = AppIcons.Delete,
+                            contentDescription = stringResource(R.string.delete),
+                        )
+                        AppIconButton(
+                            onClick = {
+                                selectionMode = false
+                                selectedIds = emptySet()
+                            },
+                            icon = AppIcons.Close,
+                            contentDescription = stringResource(R.string.cancel),
+                        )
+                    } else if (bound && !downloadedTab) {
                         AppIconButton(
                             onClick = { viewModel.syncNow() },
                             icon = AppIcons.Refresh,
@@ -122,16 +140,15 @@ fun LibraryScreen(
                     }
                 },
                 bottomContent = {
-                    AppTabRow(
+                    AppSegmentedTabRow(
                         tabs = listOf(stringResource(R.string.favorites), stringResource(R.string.offline_downloaded)),
-                        selectedTabIndex = if (downloadedTab) 1 else 0,
-                        onTabSelected = { index ->
+                        selectedIndex = if (downloadedTab) 1 else 0,
+                        onSelect = { index ->
                             downloadedTab = index == 1
                             selectionMode = false
                             selectedIds = emptySet()
                         },
-                        backdrop = backdrop,
-                        scrollBehavior = topAppBarScrollBehavior,
+                        backdrop = tabBackdrop,
                         modifier = Modifier.padding(horizontal = 16.dp).padding(top = 6.dp, bottom = 12.dp),
                     )
                 }
@@ -140,7 +157,7 @@ fun LibraryScreen(
         floatingToolbar = {
             Box(Modifier.onSizeChanged { selectionToolbarHeight = with(density) { it.height.toDp() } }) {
                 SelectionToolbar(
-                    visible = selectionMode,
+                    visible = selectionMode && !downloadedTab,
                     selectedCount = selectedIds.size,
                     onConfirm = {
                         viewModel.removeFavoritesByIds(selectedIds.toList())
@@ -161,6 +178,7 @@ fun LibraryScreen(
                 .fillMaxSize()
                 .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                 .then(if (backdrop != null) Modifier.appLayerBackdrop(backdrop) else Modifier)
+                .then(Modifier.appLayerBackdrop(tabBackdrop))
         ) {
             io.tl.mynhentai.ui.appkit.AppTabPages(
                 selectedIndex = if (downloadedTab) 1 else 0,
@@ -206,25 +224,28 @@ fun LibraryScreen(
                                             numPages = gallery.totalPages
                                         ),
                                         imageUrl = viewModel.resolveThumbnailUrl(gallery.coverPath),
-                                        onItemClick = { onItemClick(detail.id) }
+                                        onItemClick = {
+                                            if (selectionMode) {
+                                                selectedIds = if (detail.id in selectedIds) selectedIds - detail.id else selectedIds + detail.id
+                                                if (selectedIds.isEmpty()) selectionMode = false
+                                            } else {
+                                                onItemClick(detail.id)
+                                            }
+                                        },
+                                        onLongClick = {
+                                            selectionMode = true
+                                            selectedIds = setOf(detail.id)
+                                        },
+                                        isSelected = detail.id in selectedIds,
                                     )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        AppText(
-                                            text = stringResource(
-                                                if (gallery.isComplete) R.string.offline_complete else R.string.offline_partial,
-                                                gallery.cachedPages, gallery.totalPages
-                                            ),
-                                            modifier = Modifier.weight(1f),
-                                            color = AppTheme.colors.onSurfaceVariantSummary
-                                        )
-                                        AppTextButton(
-                                            text = stringResource(R.string.offline_delete),
-                                            onClick = { viewModel.deleteOffline(context.applicationContext, detail.id) }
-                                        )
-                                    }
+                                    AppText(
+                                        text = stringResource(
+                                            if (gallery.isComplete) R.string.offline_complete else R.string.offline_partial,
+                                            gallery.cachedPages, gallery.totalPages
+                                        ),
+                                        modifier = Modifier.padding(start = 8.dp),
+                                        color = AppTheme.colors.onSurfaceVariantSummary
+                                    )
                                 }
                             }
                         }
