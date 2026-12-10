@@ -15,6 +15,7 @@ import io.tl.mynhentai.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.suqi8.coui.kmp.basic.FloatingActionButton
 import io.tl.mynhentai.ui.components.NavbarItem
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBar
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
@@ -92,6 +93,26 @@ fun AppIconButton(
         UiStyle.COUI -> IconButton(onClick, modifier) {
             Icon(icon, contentDescription)
         }
+    }
+}
+
+@Composable
+fun AppFloatingActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    when (LocalUiStyle.current) {
+        UiStyle.MIUIX -> top.yukonga.miuix.kmp.basic.FloatingActionButton(
+            onClick = onClick,
+            modifier = modifier,
+            content = content,
+        )
+        UiStyle.COUI -> FloatingActionButton(
+            onClick = onClick,
+            modifier = modifier,
+            content = content,
+        )
     }
 }
 
