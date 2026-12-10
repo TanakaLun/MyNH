@@ -342,7 +342,7 @@
     <string name="download_archive_failed">Could not get the download URL</string>
     <string name="download_cache_missing">Offline metadata was removed. Open the gallery and cache it again.</string>
     <string name="ui_style">UI style</string>
-    <string name="ui_style_miuix">Classic</string>
+    <string name="ui_style_miuix">MiuiX</string>
     <string name="ui_style_coui">ColorOS</string>
     <string name="about_name">Name</string>
     <string name="about_package">Package name</string>

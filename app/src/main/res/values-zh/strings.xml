@@ -342,7 +342,7 @@
     <string name="download_archive_failed">获取下载地址失败</string>
     <string name="download_cache_missing">离线元数据已删除。请打开作品并重新缓存。</string>
     <string name="ui_style">UI 样式</string>
-    <string name="ui_style_miuix">经典</string>
+    <string name="ui_style_miuix">MiuiX</string>
     <string name="ui_style_coui">ColorOS</string>
     <string name="about_name">名称</string>
     <string name="about_package">软件包名</string>

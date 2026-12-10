@@ -69,6 +69,7 @@ fun StatisticsScreen(
     val topAppBarScrollBehavior = rememberAppScrollBehavior()
     val backdrop = rememberAppBackdrop()
     val effect = LocalSurfaceEffect.current
+    val useCouiTabs = io.tl.mynhentai.ui.appkit.LocalUiStyle.current == io.tl.mynhentai.ui.appkit.UiStyle.COUI
     val surfaceColor = AppTheme.colors.surface
     // Flat recording layer used by the in-list segmented tab row so it never samples itself.
     val glassTabBackdrop = rememberAppFlatBackdrop(surfaceColor)
@@ -138,7 +139,14 @@ fun StatisticsScreen(
                                 text = stringResource(R.string.stats_daily),
                                 modifier = Modifier.weight(1f)
                             )
-                            if (effect != SurfaceEffect.GLASS) {
+                            if (useCouiTabs) {
+                                AppSegmentedTabRow(
+                                    tabs = listOf(stringResource(R.string.stats_range_7), stringResource(R.string.stats_range_30)),
+                                    selectedIndex = if (state.rangeDays == 7) 0 else 1,
+                                    onSelect = { viewModel.setRangeDays(if (it == 0) 7 else 30) },
+                                    backdrop = glassTabBackdrop,
+                                )
+                            } else if (effect != SurfaceEffect.GLASS) {
                                 RangeSelector(
                                     selected = state.rangeDays,
                                     onSelect = viewModel::setRangeDays

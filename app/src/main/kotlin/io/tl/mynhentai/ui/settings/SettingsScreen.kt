@@ -732,7 +732,7 @@ fun SettingsScreen(
                             title = stringResource(R.string.ui_style),
                             items = listOf(stringResource(R.string.ui_style_miuix), stringResource(R.string.ui_style_coui)),
                             selectedIndex = uiStyle.coerceIn(0, 1),
-                            backdrop = io.tl.mynhentai.ui.appkit.rememberAppBackdrop(),
+                            backdrop = backdrop,
                             onSelectedIndexChange = viewModel::setUiStyle,
                         )
                         val effectOptions = buildList {

@@ -31,6 +31,11 @@ fun AppSegmentedTabRow(
             tabs = tabs, selectedIndex = selectedIndex, onSelect = onSelect,
             backdrop = requireNotNull(backdrop.miuix), modifier = modifier, surfaceAlpha = surfaceAlpha,
         )
-        UiStyle.COUI -> io.github.suqi8.coui.kmp.basic.TabRow(tabs, selectedIndex, onSelect, modifier)
+        UiStyle.COUI -> io.github.suqi8.coui.kmp.basic.TabRowWithContour(
+            tabs, selectedIndex, onSelect, modifier,
+            height = io.github.suqi8.coui.kmp.basic.TabRowDefaults.TabRowWithContourTinyHeight,
+            cornerRadius = io.github.suqi8.coui.kmp.basic.TabRowDefaults.TabRowWithContourTinyCornerRadius,
+            contourPadding = io.github.suqi8.coui.kmp.basic.TabRowDefaults.TabRowWithContourTinyPadding,
+        )
     }
 }

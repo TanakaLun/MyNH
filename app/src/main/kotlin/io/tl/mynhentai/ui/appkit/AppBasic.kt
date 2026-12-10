@@ -1,5 +1,8 @@
 package io.tl.mynhentai.ui.appkit
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -326,6 +329,7 @@ fun AppInputField(
 @Composable
 fun AppFloatingToolbar(
     modifier: Modifier = Modifier,
+    backdrop: AppBackdrop? = null,
     content: @Composable () -> Unit,
 ) {
     when (LocalUiStyle.current) {
@@ -333,10 +337,17 @@ fun AppFloatingToolbar(
             modifier = modifier,
             content = content,
         )
-        UiStyle.COUI -> io.github.suqi8.coui.kmp.basic.FloatingToolbar(
-            modifier = modifier,
-            content = content,
-        )
+        UiStyle.COUI -> CouiMaterialBackdrop(backdrop) {
+            io.github.suqi8.coui.kmp.basic.FloatingToolbar(
+                modifier = modifier,
+                materialEffect = backdrop?.coui != null,
+            ) {
+                Box(
+                    modifier = Modifier.heightIn(min = io.github.suqi8.coui.kmp.basic.FloatingToolbarDefaults.CapsuleHeight),
+                    contentAlignment = Alignment.Center,
+                ) { content() }
+            }
+        }
     }
 }
 

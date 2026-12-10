@@ -104,7 +104,7 @@ fun AppDialog(
             onDismissFinished = onDismissFinished,
             renderInRootScaffold = renderInRootScaffold,
         ) {
-            Box(Modifier.padding(horizontal = 24.dp)) { content() }
+            Box(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) { content() }
         }
     }
 }

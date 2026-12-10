@@ -162,126 +162,136 @@ fun LibraryScreen(
                 .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                 .then(if (backdrop != null) Modifier.appLayerBackdrop(backdrop) else Modifier)
         ) {
-            if (downloadedTab) {
-                if (downloaded.isEmpty()) {
+            io.tl.mynhentai.ui.appkit.AppTabPages(
+                selectedIndex = if (downloadedTab) 1 else 0,
+                onSelected = { index ->
+                    downloadedTab = index == 1
+                    selectionMode = false
+                    selectedIds = emptySet()
+                },
+                pageCount = 2,
+            ) { page ->
+                if (page == 1) {
+                    if (downloaded.isEmpty()) {
+                        Box(
+                            Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            AppText(
+                                text = stringResource(R.string.offline_empty),
+                                color = AppTheme.colors.onSurfaceVariantSummary
+                            )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                start = 12.dp, end = 12.dp, top = innerPadding.calculateTopPadding() + 8.dp,
+                                bottom = innerPadding.calculateBottomPadding() + bottomNavPadding + 8.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(downloaded, key = { it.detail.id }) { gallery ->
+                                val detail = gallery.detail
+                                Column {
+                                    MangaListItem(
+                                        manga = MangaSummary(
+                                            id = detail.id,
+                                            mediaId = detail.mediaId,
+                                            englishTitle = detail.title.pretty ?: detail.title.english,
+                                            japaneseTitle = detail.title.japanese,
+                                            thumbnail = detail.cover.path,
+                                            thumbnailWidth = detail.cover.width,
+                                            thumbnailHeight = detail.cover.height,
+                                            numPages = gallery.totalPages
+                                        ),
+                                        imageUrl = viewModel.resolveThumbnailUrl(gallery.coverPath),
+                                        onItemClick = { onItemClick(detail.id) }
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        AppText(
+                                            text = stringResource(
+                                                if (gallery.isComplete) R.string.offline_complete else R.string.offline_partial,
+                                                gallery.cachedPages, gallery.totalPages
+                                            ),
+                                            modifier = Modifier.weight(1f),
+                                            color = AppTheme.colors.onSurfaceVariantSummary
+                                        )
+                                        AppTextButton(
+                                            text = stringResource(R.string.offline_delete),
+                                            onClick = { viewModel.deleteOffline(context.applicationContext, detail.id) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                if (favorites.isEmpty()) {
                     Box(
-                        Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
-                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
+                        contentAlignment = Alignment.Center
                     ) {
                         AppText(
-                            text = stringResource(R.string.offline_empty),
+                            text = stringResource(R.string.no_favorites),
+                            style = AppTheme.textStyles.body1,
                             color = AppTheme.colors.onSurfaceVariantSummary
                         )
                     }
                 } else {
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .overscroll(rememberAppOverscrollEffect())
+                            .appScrollEndHaptic(),
                         contentPadding = PaddingValues(
-                            start = 12.dp, end = 12.dp, top = innerPadding.calculateTopPadding() + 8.dp,
+                            top = innerPadding.calculateTopPadding() + 8.dp,
+                            start = 12.dp,
+                            end = 12.dp,
                             bottom = innerPadding.calculateBottomPadding() + bottomNavPadding + 8.dp
                         ),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(downloaded, key = { it.detail.id }) { gallery ->
-                            val detail = gallery.detail
-                            Column {
-                                MangaListItem(
-                                    manga = MangaSummary(
-                                        id = detail.id,
-                                        mediaId = detail.mediaId,
-                                        englishTitle = detail.title.pretty ?: detail.title.english,
-                                        japaneseTitle = detail.title.japanese,
-                                        thumbnail = detail.cover.path,
-                                        thumbnailWidth = detail.cover.width,
-                                        thumbnailHeight = detail.cover.height,
-                                        numPages = gallery.totalPages
-                                    ),
-                                    imageUrl = viewModel.resolveThumbnailUrl(gallery.coverPath),
-                                    onItemClick = { onItemClick(detail.id) }
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    AppText(
-                                        text = stringResource(
-                                            if (gallery.isComplete) R.string.offline_complete else R.string.offline_partial,
-                                            gallery.cachedPages, gallery.totalPages
-                                        ),
-                                        modifier = Modifier.weight(1f),
-                                        color = AppTheme.colors.onSurfaceVariantSummary
-                                    )
-                                    AppTextButton(
-                                        text = stringResource(R.string.offline_delete),
-                                        onClick = { viewModel.deleteOffline(context.applicationContext, detail.id) }
-                                    )
-                                }
-                            }
+                        items(favorites, key = { it.id }) { fav ->
+                            MangaListItem(
+                                manga = MangaSummary(
+                                    id = fav.id,
+                                    mediaId = "",
+                                    englishTitle = fav.title,
+                                    thumbnail = fav.thumbnail,
+                                    thumbnailWidth = fav.thumbnailWidth,
+                                    thumbnailHeight = fav.thumbnailHeight,
+                                    numPages = fav.numPages
+                                ),
+                                imageUrl = viewModel.resolveThumbnailUrl(fav.thumbnail),
+                                onItemClick = {
+                                    if (selectionMode) {
+                                        selectedIds = if (fav.id in selectedIds) {
+                                            selectedIds - fav.id
+                                        } else {
+                                            selectedIds + fav.id
+                                        }
+                                        if (selectedIds.isEmpty()) {
+                                            selectionMode = false
+                                        }
+                                    } else {
+                                        onItemClick(fav.id)
+                                    }
+                                },
+                                onLongClick = {
+                                    selectionMode = true
+                                    selectedIds = setOf(fav.id)
+                                },
+                                isSelected = fav.id in selectedIds
+                            )
                         }
                     }
                 }
-            } else {
-            if (favorites.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AppText(
-                        text = stringResource(R.string.no_favorites),
-                        style = AppTheme.textStyles.body1,
-                        color = AppTheme.colors.onSurfaceVariantSummary
-                    )
                 }
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .overscroll(rememberAppOverscrollEffect())
-                        .appScrollEndHaptic(),
-                    contentPadding = PaddingValues(
-                        top = innerPadding.calculateTopPadding() + 8.dp,
-                        start = 12.dp,
-                        end = 12.dp,
-                        bottom = innerPadding.calculateBottomPadding() + bottomNavPadding + 8.dp
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(favorites, key = { it.id }) { fav ->
-                        MangaListItem(
-                            manga = MangaSummary(
-                                id = fav.id,
-                                mediaId = "",
-                                englishTitle = fav.title,
-                                thumbnail = fav.thumbnail,
-                                thumbnailWidth = fav.thumbnailWidth,
-                                thumbnailHeight = fav.thumbnailHeight,
-                                numPages = fav.numPages
-                            ),
-                            imageUrl = viewModel.resolveThumbnailUrl(fav.thumbnail),
-                            onItemClick = {
-                                if (selectionMode) {
-                                    selectedIds = if (fav.id in selectedIds) {
-                                        selectedIds - fav.id
-                                    } else {
-                                        selectedIds + fav.id
-                                    }
-                                    if (selectedIds.isEmpty()) {
-                                        selectionMode = false
-                                    }
-                                } else {
-                                    onItemClick(fav.id)
-                                }
-                            },
-                            onLongClick = {
-                                selectionMode = true
-                                selectedIds = setOf(fav.id)
-                            },
-                            isSelected = fav.id in selectedIds
-                        )
-                    }
-                }
-            }
             }
         }
     }

@@ -1,6 +1,5 @@
 package io.tl.mynhentai.ui.appkit
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -23,7 +22,9 @@ import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.NavigationBar
 import io.github.suqi8.coui.kmp.basic.NavigationBarItem
-import io.github.suqi8.coui.kmp.basic.TabRow
+import io.github.suqi8.coui.kmp.blur.TopAppBarGlow
+import io.github.suqi8.coui.kmp.basic.glowScrollOffsetPx
+import io.github.suqi8.coui.kmp.basic.TabRowWithContour
 import io.github.suqi8.coui.kmp.basic.TopAppBar
 
 @Composable
@@ -40,21 +41,27 @@ fun AppTopBar(
         UiStyle.MIUIX -> MiuixAppTopBar(
             title, backdrop?.miuix, scrollBehavior?.miuix, modifier, navigationIcon, actions, bottomContent,
         )
-        UiStyle.COUI -> Box(
-            modifier = modifier.appTextureBlur(
-                backdrop, RectangleShape, tint = AppTheme.colors.surface.copy(alpha = 0.8f),
-            ),
-        ) {
-            TopAppBar(
-                title = title,
-                scrollBehavior = scrollBehavior?.coui,
-                defaultWindowInsetsPadding = false,
-                color = if (backdrop != null) Color.Transparent else AppTheme.colors.surface,
-                navigationIcon = navigationIcon,
-                actions = actions,
-                bottomContent = bottomContent,
-            )
-        }
+        UiStyle.COUI -> TopAppBar(
+            modifier = modifier,
+            title = title,
+            scrollBehavior = scrollBehavior?.coui,
+            defaultWindowInsetsPadding = false,
+            color = if (backdrop?.coui != null) Color.Transparent else AppTheme.colors.surface,
+            glow = backdrop?.coui?.let { layer ->
+                {
+                    TopAppBarGlow(
+                        backdrop = layer,
+                        scrollOffsetPx = scrollBehavior?.coui?.glowScrollOffsetPx() ?: 0f,
+                        isDark = AppTheme.isDark,
+                        baseColor = io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme.backgroundWithCard,
+                        enabled = true,
+                    )
+                }
+            },
+            navigationIcon = navigationIcon,
+            actions = actions,
+            bottomContent = bottomContent,
+        )
     }
 }
 
@@ -69,7 +76,7 @@ fun AppTabRow(
 ) {
     when (LocalUiStyle.current) {
         UiStyle.MIUIX -> MiuixAppTabRow(tabs, selectedTabIndex, onTabSelected, backdrop?.miuix, scrollBehavior?.miuix, modifier)
-        UiStyle.COUI -> TabRow(tabs, selectedTabIndex, onTabSelected, modifier, maxWidth = Dp.Infinity)
+        UiStyle.COUI -> TabRowWithContour(tabs, selectedTabIndex, onTabSelected, modifier, maxWidth = Dp.Infinity)
     }
 }
 

@@ -135,6 +135,47 @@ fun HomeScreen(
                     )
                 }
             )
+        },
+        floatingToolbar = {
+            val state = uiState as? HomeUiState.Success
+            if (state != null) {
+                AppFloatingToolbar(
+                    backdrop = backdrop,
+                    modifier = Modifier
+                        .padding(bottom = bottomNavPadding)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AppIconButton(
+                            onClick = { viewModel.previousPage() },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            AppIcon(
+                                AppIcons.ChevronBackward,
+                                contentDescription = stringResource(R.string.previous_page),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+
+                        AppText(
+                            text = "${state.currentPage} / ${state.numPages}",
+                            style = AppTheme.textStyles.body1,
+                            color = AppTheme.colors.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+
+                        AppIconButton(
+                            onClick = { viewModel.nextPage() },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            AppIcon(
+                                AppIcons.ChevronForward,
+                                contentDescription = stringResource(R.string.next_page),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
         }
     ) { innerPadding ->
         Box(
@@ -188,42 +229,7 @@ fun HomeScreen(
                         }
                     }
 
-                    AppFloatingToolbar(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = bottomNavPadding)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            AppIconButton(
-                                onClick = { viewModel.previousPage() },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                AppIcon(
-                                    AppIcons.ChevronBackward,
-                                    contentDescription = stringResource(R.string.previous_page),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
 
-                            AppText(
-                                text = "${state.currentPage} / ${state.numPages}",
-                                style = AppTheme.textStyles.body1,
-                                color = AppTheme.colors.onSurfaceVariantSummary,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-
-                            AppIconButton(
-                                onClick = { viewModel.nextPage() },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                AppIcon(
-                                    AppIcons.ChevronForward,
-                                    contentDescription = stringResource(R.string.next_page),
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    }
                 }
 
                 is HomeUiState.Error -> {
