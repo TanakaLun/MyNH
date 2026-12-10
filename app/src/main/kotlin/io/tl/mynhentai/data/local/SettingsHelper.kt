@@ -43,6 +43,16 @@ class SettingsHelper(private val appContext: Context, private val offlineStore: 
             prefs.edit().putBoolean(KEY_LANG_FILTER_ENABLED, value).apply()
         }
 
+    private val _uiStyleFlow = MutableStateFlow(prefs.getInt(KEY_UI_STYLE, UI_STYLE_MIUIX))
+    val uiStyleFlow: StateFlow<Int> = _uiStyleFlow.asStateFlow()
+
+    var uiStyle: Int
+        get() = _uiStyleFlow.value
+        set(value) {
+            prefs.edit().putInt(KEY_UI_STYLE, value).apply()
+            _uiStyleFlow.value = value
+        }
+
     private val _monetEnabledFlow = MutableStateFlow(prefs.getBoolean(KEY_MONET_ENABLED, false))
     val monetEnabledFlow: StateFlow<Boolean> = _monetEnabledFlow.asStateFlow()
 
@@ -266,6 +276,7 @@ class SettingsHelper(private val appContext: Context, private val offlineStore: 
     }
 
     private fun reloadFlows() {
+        _uiStyleFlow.value = prefs.getInt(KEY_UI_STYLE, UI_STYLE_MIUIX)
         _monetEnabledFlow.value = prefs.getBoolean(KEY_MONET_ENABLED, false)
         _backAnimStyleFlow.value = prefs.getString(KEY_BACK_ANIM_STYLE, "slide") ?: "slide"
         _surfaceEffectFlow.value = readSurfaceEffect()
@@ -367,6 +378,10 @@ class SettingsHelper(private val appContext: Context, private val offlineStore: 
         const val DOWNLOAD_NOTIFY_DISABLED = 0
         const val DOWNLOAD_NOTIFY_NORMAL = 1
         const val DOWNLOAD_NOTIFY_LIVE = 2
+
+        const val UI_STYLE_MIUIX = 0
+        const val UI_STYLE_COUI = 1
+        private const val KEY_UI_STYLE = "ui_style"
 
         const val SURFACE_EFFECT_NONE = 0
         const val SURFACE_EFFECT_BLUR = 1

@@ -106,6 +106,7 @@ fun SettingsScreen(
     val offlineCacheSize by viewModel.offlineCacheSize.collectAsState()
     val backAnimStyle by viewModel.backAnimStyle.collectAsState()
     val monetEnabled by viewModel.monetEnabled.collectAsState()
+    val uiStyle by viewModel.uiStyle.collectAsState()
     val surfaceEffect by viewModel.surfaceEffect.collectAsState()
     val powerSaveModeTracker: PowerSaveModeTracker = koinInject()
     val isPowerSaveMode by powerSaveModeTracker.isPowerSaveMode.collectAsState()
@@ -732,11 +733,18 @@ fun SettingsScreen(
                             title = stringResource(R.string.monet),
                             summary = stringResource(R.string.monet_summary)
                         )
-                        val effectOptions = listOf(
-                            stringResource(R.string.surface_effect_none),
-                            stringResource(R.string.surface_effect_blur),
-                            stringResource(R.string.surface_effect_glass)
+                        io.tl.mynhentai.ui.appkit.AppDropdownPreference(
+                            title = stringResource(R.string.ui_style),
+                            items = listOf(stringResource(R.string.ui_style_miuix), stringResource(R.string.ui_style_coui)),
+                            selectedIndex = uiStyle.coerceIn(0, 1),
+                            backdrop = io.tl.mynhentai.ui.appkit.rememberAppBackdrop(),
+                            onSelectedIndexChange = viewModel::setUiStyle,
                         )
+                        val effectOptions = buildList {
+                            add(stringResource(R.string.surface_effect_none))
+                            add(stringResource(R.string.surface_effect_blur))
+                            if (uiStyle != SettingsHelper.UI_STYLE_COUI) add(stringResource(R.string.surface_effect_glass))
+                        }
                         AppDropdownPreference(
                             title = stringResource(R.string.surface_effect),
                             items = effectOptions,

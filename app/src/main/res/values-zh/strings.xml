@@ -341,4 +341,7 @@
     <string name="download_feature_disabled">服务端暂时未开放整本下载</string>
     <string name="download_archive_failed">获取下载地址失败</string>
     <string name="download_cache_missing">离线元数据已删除。请打开作品并重新缓存。</string>
+    <string name="ui_style">UI 样式</string>
+    <string name="ui_style_miuix">经典</string>
+    <string name="ui_style_coui">ColorOS</string>
 </resources>
