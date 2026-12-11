@@ -63,7 +63,7 @@
     <string name="favorite">Favorite</string>
     <string name="favorited">Favorited</string>
     <string name="pages_preview">Pages Preview</string>
-    <string name="pages_favorites_format">%d pages · %d favorites</string>
+    <string name="pages_favorites_format">%1$d pages · %2$d favorites</string>
 
     <!-- Blacklist -->
     <string name="blacklist_tag">Blacklist Tag</string>
@@ -150,6 +150,7 @@
     <string name="notification_cache_failed_title">Cache failed</string>
     <string name="notification_failed_text">%1$s: %2$s</string>
     <string name="notification_cache_count">%1$d pages cached</string>
+    <string name="notification_open">Open</string>
 
     <!-- Search -->
     <string name="search">Search</string>
@@ -341,4 +342,15 @@
     <string name="download_feature_disabled">Archive downloads are temporarily unavailable</string>
     <string name="download_archive_failed">Could not get the download URL</string>
     <string name="download_cache_missing">Offline metadata was removed. Open the gallery and cache it again.</string>
+    <string name="ui_style">UI style</string>
+    <string name="ui_style_miuix">Miuix</string>
+    <string name="ui_style_coui">ColorOS</string>
+    <string name="about_name">Name</string>
+    <string name="about_package">Package name</string>
+    <string name="about_group_details">Details</string>
+    <string name="about_version_label">Version</string>
+    <string name="about_design_language">Design language</string>
+    <string name="about_platforms">Platform</string>
+    <string name="about_group_community">Community</string>
+    <string name="about_group_legal">Legal</string>
 </resources>

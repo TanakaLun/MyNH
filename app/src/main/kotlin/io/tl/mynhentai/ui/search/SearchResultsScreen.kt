@@ -1,10 +1,24 @@
 package io.tl.mynhentai.ui.search
 
+import io.tl.mynhentai.ui.appkit.AppDropdownEntry
+import io.tl.mynhentai.ui.appkit.AppDropdownItem
+import io.tl.mynhentai.ui.appkit.AppIconButton
+import io.tl.mynhentai.ui.appkit.AppIcons
+import io.tl.mynhentai.ui.appkit.AppInfiniteProgressIndicator
+import io.tl.mynhentai.ui.appkit.AppMenuOverlay
+import io.tl.mynhentai.ui.appkit.AppMenuTrigger
+import io.tl.mynhentai.ui.appkit.AppScaffold
+import io.tl.mynhentai.ui.appkit.AppTopBar
+import io.tl.mynhentai.ui.appkit.appLayerBackdrop
+import io.tl.mynhentai.ui.appkit.appScrollEndHaptic
+import io.tl.mynhentai.ui.appkit.rememberAppBackdrop
+import io.tl.mynhentai.ui.appkit.rememberAppMenuState
+import io.tl.mynhentai.ui.appkit.rememberAppScrollBehavior
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -15,33 +29,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.tl.mynhentai.R
-import io.tl.mynhentai.ui.components.AppTopBar
 import io.tl.mynhentai.ui.components.MangaListItem
 import io.tl.mynhentai.ui.components.NetworkErrorDialog
-import io.tl.mynhentai.ui.components.AppIconButton
-import io.tl.mynhentai.ui.components.AppMenuOverlay
-import io.tl.mynhentai.ui.components.AppMenuTrigger
-import io.tl.mynhentai.ui.components.rememberAppMenuState
-import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.basic.DropdownEntry
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Filter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 private val sortOptions = listOf("date", "popular", "popular-week", "popular-today")
 
@@ -66,8 +60,8 @@ fun SearchResultsScreen(
     val uiState by viewModel.uiState.collectAsState()
     val currentSort by viewModel.currentSort.collectAsState()
     val listState = rememberLazyListState()
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberSurfaceBackdrop()
+    val topAppBarScrollBehavior = rememberAppScrollBehavior()
+    val backdrop = rememberAppBackdrop()
 
     LaunchedEffect(query) {
         viewModel.search(query)
@@ -86,9 +80,9 @@ fun SearchResultsScreen(
     val sortLabels = sortOptions.map { sortOptionLabel(it) }
     val sortMenuEntries = remember(currentSort) {
         listOf(
-            DropdownEntry(
+            AppDropdownEntry(
                 items = sortOptions.mapIndexed { index, option ->
-                    DropdownItem(
+                    AppDropdownItem(
                         text = sortLabels[index],
                         selected = option == currentSort,
                         onClick = { viewModel.setSort(option) }
@@ -100,7 +94,7 @@ fun SearchResultsScreen(
 
     val menuState = rememberAppMenuState()
     Box(modifier = Modifier.fillMaxSize()) {
-    Scaffold(
+    AppScaffold(
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.search_results),
@@ -109,15 +103,16 @@ fun SearchResultsScreen(
                 navigationIcon = {
                     AppIconButton(
                         onClick = onBack,
-                        icon = MiuixIcons.Back,
+                        icon = AppIcons.Back,
                         contentDescription = stringResource(R.string.back)
                     )
                 },
                 actions = {
                     AppMenuTrigger(
                         state = menuState,
+                        backdrop = backdrop,
                         entries = sortMenuEntries,
-                        icon = MiuixIcons.Filter,
+                        icon = AppIcons.Filter,
                         contentDescription = stringResource(R.string.sort),
                     )
                 }
@@ -128,7 +123,7 @@ fun SearchResultsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (backdrop != null) Modifier.layerBackdrop(backdrop)
+                    if (backdrop != null) Modifier.appLayerBackdrop(backdrop)
                     else Modifier
                 )
         ) {
@@ -138,7 +133,7 @@ fun SearchResultsScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        InfiniteProgressIndicator()
+                        AppInfiniteProgressIndicator()
                     }
                 }
 
@@ -148,7 +143,7 @@ fun SearchResultsScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
-                            .scrollEndHaptic(),
+                            .appScrollEndHaptic(),
                         contentPadding = PaddingValues(
                             top = innerPadding.calculateTopPadding() + 8.dp,
                             start = 12.dp,
@@ -176,7 +171,7 @@ fun SearchResultsScreen(
     AppMenuOverlay(
         state = menuState,
         entries = sortMenuEntries,
-        icon = MiuixIcons.Filter,
+        icon = AppIcons.Filter,
         backdrop = backdrop,
     )
     }

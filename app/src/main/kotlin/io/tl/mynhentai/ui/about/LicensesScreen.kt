@@ -4,6 +4,19 @@
 
 package io.tl.mynhentai.ui.about
 
+import io.tl.mynhentai.ui.appkit.AppArrowPreference
+import io.tl.mynhentai.ui.appkit.AppBackNavigationIcon
+import io.tl.mynhentai.ui.appkit.AppCard
+import io.tl.mynhentai.ui.appkit.AppInfiniteProgressIndicator
+import io.tl.mynhentai.ui.appkit.AppScaffold
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+import io.tl.mynhentai.ui.appkit.AppTopBar
+import io.tl.mynhentai.ui.appkit.appLayerBackdrop
+import io.tl.mynhentai.ui.appkit.appScrollEndHaptic
+import io.tl.mynhentai.ui.appkit.rememberAppBackdrop
+import io.tl.mynhentai.ui.appkit.rememberAppScrollBehavior
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,21 +37,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mikepenz.aboutlibraries.Libs
 import io.tl.mynhentai.R
-import io.tl.mynhentai.ui.components.AppBackNavigationIcon
-import io.tl.mynhentai.ui.components.AppTopBar
-import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
 fun LicensesScreen(onBack: () -> Unit) {
@@ -56,10 +57,10 @@ fun LicensesScreen(onBack: () -> Unit) {
             Result.failure(error)
         }
     }
-    val scrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberSurfaceBackdrop()
+    val scrollBehavior = rememberAppScrollBehavior()
+    val backdrop = rememberAppBackdrop()
 
-    Scaffold(
+    AppScaffold(
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.about_third_party_licenses),
@@ -73,23 +74,23 @@ fun LicensesScreen(onBack: () -> Unit) {
     ) { innerPadding ->
         Box(
             modifier = Modifier.fillMaxSize()
-                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
+                .then(if (backdrop != null) Modifier.appLayerBackdrop(backdrop) else Modifier),
             contentAlignment = Alignment.Center
         ) {
             val result = metadata
             if (result == null) {
-                InfiniteProgressIndicator()
+                AppInfiniteProgressIndicator()
             } else if (result.isFailure) {
-                Text(
+                AppText(
                     text = stringResource(R.string.about_licenses_error),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = AppTheme.colors.onSurfaceVariantSummary,
                     modifier = Modifier.padding(innerPadding).padding(24.dp)
                 )
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize()
                         .nestedScroll(scrollBehavior.nestedScrollConnection)
-                        .scrollEndHaptic(),
+                        .appScrollEndHaptic(),
                     contentPadding = PaddingValues(
                         start = 12.dp,
                         end = 12.dp,
@@ -101,8 +102,8 @@ fun LicensesScreen(onBack: () -> Unit) {
                     items(result.getOrThrow().libraries, key = { it.uniqueId }) { library ->
                         val website = library.website?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
                             ?: library.scm?.url?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
-                        Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
-                            ArrowPreference(
+                        AppCard(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
+                            AppArrowPreference(
                                 title = library.name,
                                 summary = listOfNotNull(
                                     library.artifactVersion,

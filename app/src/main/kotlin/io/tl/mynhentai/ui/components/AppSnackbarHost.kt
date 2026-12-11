@@ -13,8 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.SnackbarHost
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
+import io.tl.mynhentai.ui.appkit.AppSnackbar
+import io.tl.mynhentai.ui.appkit.AppSnackbarHostState
 
 internal fun snackbarBottomPadding(
     bottomClearance: Dp,
@@ -38,7 +38,7 @@ internal fun appBottomClearance(bottomClearance: Dp = 0.dp): Dp = snackbarBottom
 /** Adds only the clearance that the owning Scaffold has not already supplied. */
 @Composable
 fun AppSnackbarHost(
-    state: SnackbarHostState,
+    state: AppSnackbarHostState,
     modifier: Modifier = Modifier,
     bottomClearance: Dp = 0.dp,
     scaffoldInsets: WindowInsets = WindowInsets(0, 0, 0, 0),
@@ -51,7 +51,7 @@ fun AppSnackbarHost(
         scaffoldBottomInset = scaffoldInsets.asPaddingValues().calculateBottomPadding(),
         scaffoldBottomClearance = scaffoldBottomClearance,
     )
-    SnackbarHost(
+    AppSnackbar(
         state = state,
         modifier = modifier
             .windowInsetsPadding(

@@ -1,5 +1,12 @@
 package io.tl.mynhentai.ui.statistics.components
 
+import io.tl.mynhentai.ui.appkit.AppBasicComponent
+import io.tl.mynhentai.ui.appkit.AppCard
+import io.tl.mynhentai.ui.appkit.AppIcon
+import io.tl.mynhentai.ui.appkit.AppIcons
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,15 +36,6 @@ import io.tl.mynhentai.data.model.UsageKind
 import io.tl.mynhentai.ui.statistics.activityKindLabelRes
 import io.tl.mynhentai.ui.statistics.formatClock
 import io.tl.mynhentai.ui.statistics.formatDuration
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Album
-import top.yukonga.miuix.kmp.icon.extended.Recent
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -47,12 +45,12 @@ fun SearchPreferenceCard(
     onSearchClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    AppCard(modifier = modifier.fillMaxWidth()) {
         if (topSearches.isEmpty() && recentSearches.isEmpty()) {
-            Text(
+            AppText(
                 text = stringResource(R.string.stats_no_searches),
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = AppTheme.textStyles.footnote2,
+                color = AppTheme.colors.onSurfaceVariantSummary,
                 modifier = Modifier.padding(16.dp)
             )
         } else {
@@ -70,14 +68,14 @@ fun SearchPreferenceCard(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
-                                        .background(MiuixTheme.colorScheme.secondaryContainer)
+                                        .background(AppTheme.colors.secondaryContainer)
                                         .clickable { onSearchClick(term.query) }
                                         .padding(horizontal = 10.dp, vertical = 4.dp)
                                 ) {
-                                    Text(
+                                    AppText(
                                         text = "${term.query} ×${term.count}",
-                                        style = MiuixTheme.textStyles.footnote2,
-                                        color = MiuixTheme.colorScheme.onSecondaryContainer,
+                                        style = AppTheme.textStyles.footnote2,
+                                        color = AppTheme.colors.onSecondaryContainer,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -88,10 +86,10 @@ fun SearchPreferenceCard(
                 }
 
                 if (recentSearches.isNotEmpty()) {
-                    Text(
+                    AppText(
                         text = stringResource(R.string.stats_recent_searches),
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = AppTheme.textStyles.footnote2,
+                        color = AppTheme.colors.onSurfaceVariantSummary,
                         modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp)
                     )
                     recentSearches.forEach { item ->
@@ -99,13 +97,13 @@ fun SearchPreferenceCard(
                         val clickAction: (() -> Unit)? = query
                             ?.takeIf { it.isNotBlank() }
                             ?.let { term -> { onSearchClick(term) } }
-                        BasicComponent(
+                        AppBasicComponent(
                             title = query.orEmpty(),
                             endActions = {
-                                Text(
+                                AppText(
                                     text = formatClock(item.at),
-                                    style = MiuixTheme.textStyles.footnote2,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                    style = AppTheme.textStyles.footnote2,
+                                    color = AppTheme.colors.onSurfaceVariantSummary
                                 )
                             },
                             onClick = clickAction,
@@ -125,12 +123,12 @@ fun ActivityTrailCard(
     onSearchClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    AppCard(modifier = modifier.fillMaxWidth()) {
         if (trail.isEmpty()) {
-            Text(
+            AppText(
                 text = stringResource(R.string.stats_no_activity),
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = AppTheme.textStyles.footnote2,
+                color = AppTheme.colors.onSurfaceVariantSummary,
                 modifier = Modifier.padding(16.dp)
             )
         } else {
@@ -168,7 +166,7 @@ private fun TrailItem(
         }
     }
 
-    BasicComponent(
+    AppBasicComponent(
         title = if (item.kind == UsageKind.SEARCH) {
             "「${query.orEmpty()}」"
         } else {
@@ -215,17 +213,17 @@ private fun TrailLeading(
             modifier = Modifier
                 .size(36.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(MiuixTheme.colorScheme.surfaceVariant),
+                .background(AppTheme.colors.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
+            AppIcon(
                 imageVector = when (item.kind) {
-                    UsageKind.READ -> MiuixIcons.Album
-                    UsageKind.BROWSE -> MiuixIcons.Recent
-                    else -> MiuixIcons.Search
+                    UsageKind.READ -> AppIcons.Album
+                    UsageKind.BROWSE -> AppIcons.Recent
+                    else -> AppIcons.Search
                 },
                 contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                tint = AppTheme.colors.onSurfaceVariantSummary,
                 modifier = Modifier.size(20.dp)
             )
         }

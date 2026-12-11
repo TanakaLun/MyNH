@@ -57,6 +57,7 @@ import org.robolectric.annotation.SQLiteMode
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
+@Suppress("DEPRECATION")
 @SQLiteMode(SQLiteMode.Mode.LEGACY)
 class AccountRepositoryTest {
     private lateinit var database: MangaDatabase
@@ -73,8 +74,8 @@ class AccountRepositoryTest {
         settings = SettingsHelper(context, OfflineStore(File(context.filesDir, "offline")))
         val secrets = mockk<SecretStore>()
         every { secrets.readApiKey() } answers { storedKey }
-        every { secrets.saveApiKey(any()) } answers { storedKey = firstArg(); Unit }
-        every { secrets.clear() } answers { storedKey = null; Unit }
+        every { secrets.saveApiKey(any()) } answers { storedKey = firstArg() }
+        every { secrets.clear() } answers { storedKey = null }
         accountStore = AccountStore(settings, secrets)
         database = Room.inMemoryDatabaseBuilder(context, MangaDatabase::class.java)
             .allowMainThreadQueries()

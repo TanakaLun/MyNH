@@ -1,5 +1,30 @@
 package io.tl.mynhentai.ui.settings
 
+import io.tl.mynhentai.ui.appkit.AppArrowPreference
+import io.tl.mynhentai.ui.appkit.AppBottomSheet
+import io.tl.mynhentai.ui.appkit.AppCard
+import io.tl.mynhentai.ui.appkit.AppCardDefaults
+import io.tl.mynhentai.ui.appkit.AppDialog
+import io.tl.mynhentai.ui.appkit.AppDialogButton
+import io.tl.mynhentai.ui.appkit.AppDropdownPreference
+import io.tl.mynhentai.ui.appkit.AppIcon
+import io.tl.mynhentai.ui.appkit.AppIconButton
+import io.tl.mynhentai.ui.appkit.AppIcons
+import io.tl.mynhentai.ui.appkit.AppScaffold
+import io.tl.mynhentai.ui.appkit.AppSliderPreference
+import io.tl.mynhentai.ui.appkit.AppSmallTitle
+import io.tl.mynhentai.ui.appkit.AppSnackbarHostState
+import io.tl.mynhentai.ui.appkit.AppSwitchPreference
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+import io.tl.mynhentai.ui.appkit.AppTopBar
+import io.tl.mynhentai.ui.appkit.appLayerBackdrop
+import io.tl.mynhentai.ui.appkit.appOverScrollVertical
+import io.tl.mynhentai.ui.appkit.appScrollEndHaptic
+import io.tl.mynhentai.ui.appkit.rememberAppBackdrop
+import io.tl.mynhentai.ui.appkit.rememberAppOverscrollEffect
+import io.tl.mynhentai.ui.appkit.rememberAppScrollBehavior
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -22,7 +47,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.overscroll
-import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,7 +62,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.pow
@@ -50,37 +73,9 @@ import io.tl.mynhentai.ui.reader.turn.PageAnimation
 import io.tl.mynhentai.data.local.PowerSaveModeTracker
 import io.tl.mynhentai.data.local.SettingsHelper
 import io.tl.mynhentai.ui.account.AccountAvatar
-import io.tl.mynhentai.ui.components.AppBottomSheet
-import io.tl.mynhentai.ui.components.AppDialog
-import io.tl.mynhentai.ui.components.AppDialogButton
-import io.tl.mynhentai.ui.components.AppDropdownPreference
-import io.tl.mynhentai.ui.components.AppTopBar
 import io.tl.mynhentai.ui.components.AppSnackbarHost
-import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.SliderPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 private val languageOptions = listOf("", "chinese", "english", "japanese")
 private val languageLabels = mapOf(
@@ -106,6 +101,7 @@ fun SettingsScreen(
     val offlineCacheSize by viewModel.offlineCacheSize.collectAsState()
     val backAnimStyle by viewModel.backAnimStyle.collectAsState()
     val monetEnabled by viewModel.monetEnabled.collectAsState()
+    val uiStyle by viewModel.uiStyle.collectAsState()
     val surfaceEffect by viewModel.surfaceEffect.collectAsState()
     val powerSaveModeTracker: PowerSaveModeTracker = koinInject()
     val isPowerSaveMode by powerSaveModeTracker.isPowerSaveMode.collectAsState()
@@ -120,7 +116,7 @@ fun SettingsScreen(
     val statisticsRangeDays by viewModel.statisticsRangeDays.collectAsState()
     var showBlacklistDialog by remember { mutableStateOf(false) }
     var showClearStatisticsDialog by remember { mutableStateOf(false) }
-    val backdrop = rememberSurfaceBackdrop()
+    val backdrop = rememberAppBackdrop()
 
     var showExportSheet by remember { mutableStateOf(false) }
     var showImportSheet by remember { mutableStateOf(false) }
@@ -138,7 +134,7 @@ fun SettingsScreen(
     }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarHostState = remember { AppSnackbarHostState() }
 
     fun showBackupResult(titleRes: Int, reason: String?) {
         val message = if (reason.isNullOrBlank()) {
@@ -220,9 +216,9 @@ fun SettingsScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (blacklistedTags.isEmpty()) {
-                    Text(
+                    AppText(
                         stringResource(R.string.no_blacklisted_tags),
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        color = AppTheme.colors.onSurfaceVariantSummary
                     )
                 } else {
                     FlowRow(
@@ -233,24 +229,24 @@ fun SettingsScreen(
                             Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(20.dp))
-                                    .background(MiuixTheme.colorScheme.errorContainer)
+                                    .background(AppTheme.colors.errorContainer)
                                     .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text(
+                                AppText(
                                     tag.tagName,
-                                    style = MiuixTheme.textStyles.body1,
-                                    color = MiuixTheme.colorScheme.onErrorContainer
+                                    style = AppTheme.textStyles.body1,
+                                    color = AppTheme.colors.onErrorContainer
                                 )
-                                IconButton(
+                                AppIconButton(
                                     onClick = { viewModel.removeBlacklistedTag(tag.tagId) },
                                     modifier = Modifier.size(24.dp)
                                 ) {
-                                    Icon(
-                                        MiuixIcons.Close,
+                                    AppIcon(
+                                        AppIcons.Close,
                                         contentDescription = stringResource(R.string.remove),
-                                        tint = MiuixTheme.colorScheme.onErrorContainer,
+                                        tint = AppTheme.colors.onErrorContainer,
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -275,10 +271,10 @@ fun SettingsScreen(
             onDismissRequest = { showClearStatisticsDialog = false }
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
+                AppText(
                     stringResource(R.string.statistics_clear_confirm),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    style = AppTheme.textStyles.body2,
+                    color = AppTheme.colors.onSurfaceVariantSummary
                 )
                 AppDialogButton(
                     text = stringResource(R.string.cancel),
@@ -304,16 +300,16 @@ fun SettingsScreen(
         backdrop = backdrop,
         onDismissRequest = { showExportSheet = false },
         startAction = {
-            IconButton(onClick = { showExportSheet = false }) {
-                Icon(
-                    imageVector = MiuixIcons.Close,
+            AppIconButton(onClick = { showExportSheet = false }) {
+                AppIcon(
+                    imageVector = AppIcons.Close,
                     contentDescription = stringResource(R.string.close),
-                    tint = MiuixTheme.colorScheme.onBackground
+                    tint = AppTheme.colors.onBackground
                 )
             }
         },
         endAction = {
-            IconButton(
+            AppIconButton(
                 onClick = {
                     exportSelection = ExportSelection(
                         favorites = exportFavorites,
@@ -326,10 +322,10 @@ fun SettingsScreen(
                 },
                 enabled = exportFavorites || exportHistory || exportSettings || exportStatistics
             ) {
-                Icon(
-                    imageVector = MiuixIcons.Ok,
+                AppIcon(
+                    imageVector = AppIcons.Ok,
                     contentDescription = stringResource(R.string.export_confirm),
-                    tint = MiuixTheme.colorScheme.onBackground
+                    tint = AppTheme.colors.onBackground
                 )
             }
         }
@@ -337,34 +333,34 @@ fun SettingsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .scrollEndHaptic()
-                .overScrollVertical()
+                .appScrollEndHaptic()
+                .appOverScrollVertical()
         ) {
             item {
-                SmallTitle(
+                AppSmallTitle(
                     text = stringResource(R.string.backup),
                     insideMargin = PaddingValues(16.dp, 8.dp)
                 )
-                Card(
+                AppCard(
                     modifier = Modifier.padding(bottom = 12.dp),
-                    colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
+                    colors = AppCardDefaults.defaultColors(color = AppTheme.colors.secondaryContainer)
                 ) {
-                    SwitchPreference(
+                    AppSwitchPreference(
                         checked = exportFavorites,
                         onCheckedChange = { exportFavorites = it },
                         title = stringResource(R.string.favorites)
                     )
-                    SwitchPreference(
+                    AppSwitchPreference(
                         checked = exportHistory,
                         onCheckedChange = { exportHistory = it },
                         title = stringResource(R.string.history)
                     )
-                    SwitchPreference(
+                    AppSwitchPreference(
                         checked = exportSettings,
                         onCheckedChange = { exportSettings = it },
                         title = stringResource(R.string.settings)
                     )
-                    SwitchPreference(
+                    AppSwitchPreference(
                         checked = exportStatistics,
                         onCheckedChange = { exportStatistics = it },
                         title = stringResource(R.string.statistics_data)
@@ -390,16 +386,16 @@ fun SettingsScreen(
             onDismissRequest = { showImportSheet = false },
             onDismissFinished = { pendingImport = null },
             startAction = {
-                IconButton(onClick = { showImportSheet = false }) {
-                    Icon(
-                        imageVector = MiuixIcons.Close,
+                AppIconButton(onClick = { showImportSheet = false }) {
+                    AppIcon(
+                        imageVector = AppIcons.Close,
                         contentDescription = stringResource(R.string.close),
-                        tint = MiuixTheme.colorScheme.onBackground
+                        tint = AppTheme.colors.onBackground
                     )
                 }
             },
             endAction = {
-                IconButton(
+                AppIconButton(
                     onClick = {
                         scope.launch {
                             val result = viewModel.importBackup(
@@ -415,10 +411,10 @@ fun SettingsScreen(
                     },
                     enabled = importFavorites || importHistory || importSettings || importStatistics
                 ) {
-                    Icon(
-                        imageVector = MiuixIcons.Ok,
+                    AppIcon(
+                        imageVector = AppIcons.Ok,
                         contentDescription = stringResource(R.string.import_confirm),
-                        tint = MiuixTheme.colorScheme.onBackground
+                        tint = AppTheme.colors.onBackground
                     )
                 }
             }
@@ -426,37 +422,37 @@ fun SettingsScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .scrollEndHaptic()
-                    .overScrollVertical()
+                    .appScrollEndHaptic()
+                    .appOverScrollVertical()
             ) {
                 item {
-                    SmallTitle(
+                    AppSmallTitle(
                         text = stringResource(R.string.backup),
                         insideMargin = PaddingValues(16.dp, 8.dp)
                     )
-                    Card(
+                    AppCard(
                         modifier = Modifier.padding(bottom = 12.dp),
-                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.secondaryContainer)
+                        colors = AppCardDefaults.defaultColors(color = AppTheme.colors.secondaryContainer)
                     ) {
-                        SwitchPreference(
+                        AppSwitchPreference(
                             checked = importFavorites,
                             onCheckedChange = { importFavorites = it },
                             title = stringResource(R.string.favorites),
                             enabled = backup.favorites != null
                         )
-                        SwitchPreference(
+                        AppSwitchPreference(
                             checked = importHistory,
                             onCheckedChange = { importHistory = it },
                             title = stringResource(R.string.history),
                             enabled = backup.history != null
                         )
-                        SwitchPreference(
+                        AppSwitchPreference(
                             checked = importSettings,
                             onCheckedChange = { importSettings = it },
                             title = stringResource(R.string.settings),
                             enabled = backup.settings != null
                         )
-                        SwitchPreference(
+                        AppSwitchPreference(
                             checked = importStatistics,
                             onCheckedChange = { importStatistics = it },
                             title = stringResource(R.string.statistics_data),
@@ -476,9 +472,9 @@ fun SettingsScreen(
         }
     }
 
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
+    val topAppBarScrollBehavior = rememberAppScrollBehavior()
 
-    Scaffold(
+    AppScaffold(
         contentWindowInsets = WindowInsets(0.dp),
         snackbarHost = {
             AppSnackbarHost(
@@ -498,7 +494,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (backdrop != null) Modifier.layerBackdrop(backdrop)
+                    if (backdrop != null) Modifier.appLayerBackdrop(backdrop)
                     else Modifier
                 )
         ) {
@@ -506,9 +502,9 @@ fun SettingsScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .overscroll(rememberOverscrollEffect())
+                .overscroll(rememberAppOverscrollEffect())
                 .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
-                .scrollEndHaptic(),
+                .appScrollEndHaptic(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding() + 16.dp,
@@ -517,8 +513,8 @@ fun SettingsScreen(
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallTitle(text = stringResource(R.string.account))
-                    Card(
+                    AppSmallTitle(text = stringResource(R.string.account))
+                    AppCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp),
@@ -534,7 +530,7 @@ fun SettingsScreen(
                         } else {
                             null
                         }
-                        ArrowPreference(
+                        AppArrowPreference(
                             title = accountState?.profile?.username
                                 ?: stringResource(R.string.account_bind),
                             summary = if (accountState != null) {
@@ -551,8 +547,8 @@ fun SettingsScreen(
             
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallTitle(text = stringResource(R.string.language_preference))
-                    Card(
+                    AppSmallTitle(text = stringResource(R.string.language_preference))
+                    AppCard(
                         modifier = Modifier.padding(horizontal = 12.dp),
                         insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp)
                     ) {
@@ -567,7 +563,7 @@ fun SettingsScreen(
                                 viewModel.setLanguageFilter(key)
                             }
                         )
-                        SwitchPreference(
+                        AppSwitchPreference(
                             checked = languageFilterEnabled,
                             onCheckedChange = { viewModel.setLanguageFilterEnabled(it) },
                             title = stringResource(R.string.sync_language_to_search)
@@ -578,18 +574,18 @@ fun SettingsScreen(
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallTitle(text = stringResource(R.string.statistics))
-                    Card(
+                    AppSmallTitle(text = stringResource(R.string.statistics))
+                    AppCard(
                         modifier = Modifier.padding(horizontal = 12.dp),
                         insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp)
                     ) {
-                        SwitchPreference(
+                        AppSwitchPreference(
                             checked = statisticsEnabled,
                             onCheckedChange = { viewModel.setStatisticsEnabled(it) },
                             title = stringResource(R.string.statistics_enabled),
                             summary = stringResource(R.string.statistics_enabled_summary)
                         )
-                        SwitchPreference(
+                        AppSwitchPreference(
                             checked = statisticsRecordQueries,
                             onCheckedChange = { viewModel.setStatisticsRecordQueries(it) },
                             title = stringResource(R.string.statistics_record_queries),
@@ -617,7 +613,7 @@ fun SettingsScreen(
                             summary = stringResource(R.string.statistics_range_summary),
                             onSelectedIndexChange = { viewModel.setStatisticsRangeIndex(it) }
                         )
-                        ArrowPreference(
+                        AppArrowPreference(
                             title = stringResource(R.string.statistics_clear),
                             enabled = statisticsEnabled,
                             onClick = { showClearStatisticsDialog = true }
@@ -628,8 +624,8 @@ fun SettingsScreen(
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallTitle(text = stringResource(R.string.downloads))
-                    Card(
+                    AppSmallTitle(text = stringResource(R.string.downloads))
+                    AppCard(
                         modifier = Modifier.padding(horizontal = 12.dp),
                         insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp)
                     ) {
@@ -644,7 +640,7 @@ fun SettingsScreen(
                             selectedIndex = downloadNotificationMode.coerceIn(0, 2),
                             onSelectedIndexChange = { viewModel.setDownloadNotificationMode(it) }
                         )
-                        SliderPreference(
+                        AppSliderPreference(
                             value = concurrency.toFloat(),
                             onValueChange = { viewModel.setConcurrency(it.toInt()) },
                             title = stringResource(R.string.max_concurrent_downloads),
@@ -658,24 +654,24 @@ fun SettingsScreen(
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallTitle(text = stringResource(R.string.cache))
-                    Card(
+                    AppSmallTitle(text = stringResource(R.string.cache))
+                    AppCard(
                         modifier = Modifier.padding(horizontal = 12.dp),
                         insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp)
                     ) {
-                        ArrowPreference(
+                        AppArrowPreference(
                             title = stringResource(R.string.clear_image_cache),
                             endActions = {
-                                Text(
+                                AppText(
                                     text = coilCacheSize.formatSize(),
-                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                    fontSize = AppTheme.textStyles.body2.fontSize,
+                                    color = AppTheme.colors.onSurfaceVariantActions,
                                 )
                             },
                             onClick = { viewModel.clearCoilCache() }
                         )
                         if (offlineCacheSize > 0L) {
-                            ArrowPreference(
+                            AppArrowPreference(
                                 title = stringResource(R.string.clear_offline_cache),
                                 summary = offlineCacheSize.formatSize(),
                                 onClick = { viewModel.clearOfflineCache(context) }
@@ -687,18 +683,18 @@ fun SettingsScreen(
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallTitle(text = stringResource(R.string.blacklist))
-                    Card(
+                    AppSmallTitle(text = stringResource(R.string.blacklist))
+                    AppCard(
                         modifier = Modifier.padding(horizontal = 12.dp),
                         insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp)
                     ) {
-                        ArrowPreference(
+                        AppArrowPreference(
                             title = stringResource(R.string.blacklist_management),
                             endActions = {
-                                Text(
+                                AppText(
                                     text = "${blacklistedTags.size}",
-                                    fontSize = MiuixTheme.textStyles.body2.fontSize,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                                    fontSize = AppTheme.textStyles.body2.fontSize,
+                                    color = AppTheme.colors.onSurfaceVariantActions,
                                 )
                             },
                             onClick = { showBlacklistDialog = true }
@@ -721,22 +717,29 @@ fun SettingsScreen(
                     else -> 0
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallTitle(text = stringResource(R.string.appearance))
-                    Card(
+                    AppSmallTitle(text = stringResource(R.string.appearance))
+                    AppCard(
                         modifier = Modifier.padding(horizontal = 12.dp),
                         insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp)
                     ) {
-                        SwitchPreference(
+                        AppSwitchPreference(
                             checked = monetEnabled,
                             onCheckedChange = { viewModel.setMonetEnabled(it) },
                             title = stringResource(R.string.monet),
                             summary = stringResource(R.string.monet_summary)
                         )
-                        val effectOptions = listOf(
-                            stringResource(R.string.surface_effect_none),
-                            stringResource(R.string.surface_effect_blur),
-                            stringResource(R.string.surface_effect_glass)
+                        io.tl.mynhentai.ui.appkit.AppDropdownPreference(
+                            title = stringResource(R.string.ui_style),
+                            items = listOf(stringResource(R.string.ui_style_miuix), stringResource(R.string.ui_style_coui)),
+                            selectedIndex = uiStyle.coerceIn(0, 1),
+                            backdrop = backdrop,
+                            onSelectedIndexChange = viewModel::setUiStyle,
                         )
+                        val effectOptions = buildList {
+                            add(stringResource(R.string.surface_effect_none))
+                            add(stringResource(R.string.surface_effect_blur))
+                            if (uiStyle != SettingsHelper.UI_STYLE_COUI) add(stringResource(R.string.surface_effect_glass))
+                        }
                         AppDropdownPreference(
                             title = stringResource(R.string.surface_effect),
                             items = effectOptions,
@@ -750,7 +753,7 @@ fun SettingsScreen(
                             },
                             onSelectedIndexChange = { viewModel.setSurfaceEffect(it) }
                         )
-                                                SwitchPreference(
+                                                AppSwitchPreference(
                             title = stringResource(R.string.use_floating_navbar),
                             checked = useFloatingNavbar,
                             onCheckedChange = { viewModel.setUseFloatingNavbar(it) }
@@ -791,16 +794,16 @@ fun SettingsScreen(
 
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallTitle(text = stringResource(R.string.backup))
-                    Card(
+                    AppSmallTitle(text = stringResource(R.string.backup))
+                    AppCard(
                         modifier = Modifier.padding(horizontal = 12.dp),
                         insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp)
                     ) {
-                        ArrowPreference(
+                        AppArrowPreference(
                             title = stringResource(R.string.export_data),
                             onClick = { showExportSheet = true }
                         )
-                        ArrowPreference(
+                        AppArrowPreference(
                             title = stringResource(R.string.import_data),
                             onClick = { importLauncher.launch(arrayOf("*/*")) }
                         )
@@ -809,11 +812,11 @@ fun SettingsScreen(
             }
 
             item {
-                Card(
+                AppCard(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                     insideMargin = PaddingValues(0.dp)
                 ) {
-                    ArrowPreference(
+                    AppArrowPreference(
                         title = stringResource(R.string.about),
                         onClick = onAboutClick
                     )

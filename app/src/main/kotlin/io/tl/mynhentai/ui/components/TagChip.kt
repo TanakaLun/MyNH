@@ -1,5 +1,8 @@
 package io.tl.mynhentai.ui.components
 
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -15,8 +18,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import io.tl.mynhentai.data.model.Tag
 import io.tl.mynhentai.data.model.TagDictionary
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -25,7 +26,7 @@ fun TagChip(tag: Tag, onClick: () -> Unit, onLongClick: () -> Unit) {
         modifier = Modifier
             .height(28.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(MiuixTheme.colorScheme.secondaryContainer)
+            .background(AppTheme.colors.secondaryContainer)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
@@ -33,12 +34,12 @@ fun TagChip(tag: Tag, onClick: () -> Unit, onLongClick: () -> Unit) {
             .padding(horizontal = 10.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
+        AppText(
             text = TagDictionary.getDisplayName(tag),
-            style = MiuixTheme.textStyles.footnote1,
+            style = AppTheme.textStyles.footnote1,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            color = MiuixTheme.colorScheme.onSecondaryContainer
+            color = AppTheme.colors.onSecondaryContainer
         )
     }
 }

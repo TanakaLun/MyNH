@@ -38,6 +38,12 @@ class SettingsViewModel(
     private val _languageFilterEnabled = MutableStateFlow(settings.languageFilterEnabled)
     val languageFilterEnabled: StateFlow<Boolean> = _languageFilterEnabled.asStateFlow()
 
+    val uiStyle: StateFlow<Int> = settings.uiStyleFlow
+
+    fun setUiStyle(index: Int) {
+        settings.uiStyle = index
+    }
+
     private val _monetEnabled = MutableStateFlow(settings.monetEnabled)
     val monetEnabled: StateFlow<Boolean> = _monetEnabled.asStateFlow()
 

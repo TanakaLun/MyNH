@@ -1,5 +1,10 @@
 package io.tl.mynhentai.ui.components
 
+import io.tl.mynhentai.ui.appkit.AppFloatingToolbar
+import io.tl.mynhentai.ui.appkit.AppIcon
+import io.tl.mynhentai.ui.appkit.AppIconButton
+import io.tl.mynhentai.ui.appkit.AppIcons
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,14 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.tl.mynhentai.R
-import top.yukonga.miuix.kmp.basic.FloatingToolbar
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SelectionToolbar(
@@ -41,22 +38,22 @@ fun SelectionToolbar(
         modifier = modifier
     ) {
         Box(Modifier.padding(bottom = bottomPadding)) {
-            FloatingToolbar {
+            AppFloatingToolbar {
                 Row(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onCancel) {
-                        Icon(
-                            imageVector = MiuixIcons.Close,
+                    AppIconButton(onClick = onCancel) {
+                        AppIcon(
+                            imageVector = AppIcons.Close,
                             contentDescription = stringResource(R.string.cancel)
                         )
                     }
 
-                    IconButton(onClick = onConfirm) {
-                        Icon(
-                            imageVector = MiuixIcons.Delete,
+                    AppIconButton(onClick = onConfirm) {
+                        AppIcon(
+                            imageVector = AppIcons.Delete,
                             contentDescription = stringResource(R.string.delete)
                         )
                     }

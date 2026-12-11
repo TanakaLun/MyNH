@@ -1,5 +1,7 @@
-package io.tl.mynhentai.ui.components
+package io.tl.mynhentai.ui.appkit
 
+import io.tl.mynhentai.ui.components.LocalSurfaceEffect
+import io.tl.mynhentai.ui.components.SurfaceEffect
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -38,7 +40,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Dropdown preference that becomes a glass popup when the glass surface effect is active. */
 @Composable
-fun AppDropdownPreference(
+internal fun MiuixAppDropdownPreference(
     title: String,
     items: List<String>,
     selectedIndex: Int,
@@ -74,7 +76,7 @@ fun AppDropdownPreference(
 
 /** Bottom sheet that follows the selected surface effect. */
 @Composable
-fun AppBottomSheet(
+internal fun MiuixAppBottomSheet(
     show: Boolean,
     title: String,
     onDismissRequest: () -> Unit,
@@ -110,7 +112,7 @@ fun AppBottomSheet(
 
 /** Dialog that follows the selected surface effect. */
 @Composable
-fun AppDialog(
+internal fun MiuixAppDialog(
     show: Boolean,
     title: String?,
     onDismissRequest: () -> Unit,
@@ -146,7 +148,7 @@ fun AppDialog(
 
 /** Dialog action that becomes a [GlassDialogButton] when the glass surface effect is active. */
 @Composable
-fun AppDialogButton(
+internal fun MiuixAppDialogButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -194,7 +196,7 @@ fun AppDialogButton(
 }
 
 /** State shared between an app bar menu trigger and its root level glass popup. */
-class AppMenuState internal constructor(val anchor: GlassPopupAnchor) {
+class AppMenuState internal constructor(internal val anchor: GlassPopupAnchor) {
     var expanded by mutableStateOf(false)
 }
 
@@ -209,7 +211,7 @@ fun rememberAppMenuState(): AppMenuState {
  * rendered by [AppMenuOverlay] at the page root.
  */
 @Composable
-fun AppMenuTrigger(
+internal fun MiuixAppMenuTrigger(
     state: AppMenuState,
     entries: List<DropdownEntry>,
     icon: ImageVector,
@@ -242,7 +244,7 @@ fun AppMenuTrigger(
 
 /** Root [BoxScope] overlay for [AppMenuTrigger]; no-op outside glass mode. */
 @Composable
-fun BoxScope.AppMenuOverlay(
+internal fun BoxScope.MiuixAppMenuOverlay(
     state: AppMenuState,
     entries: List<DropdownEntry>,
     icon: ImageVector,

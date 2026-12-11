@@ -1,5 +1,8 @@
 package io.tl.mynhentai.ui.statistics.components
 
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,8 +41,6 @@ import io.tl.mynhentai.ui.statistics.formatDay
 import io.tl.mynhentai.ui.statistics.formatDuration
 import io.tl.mynhentai.ui.statistics.formatMonth
 import java.time.LocalDate
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val CellSize = 12.dp
 private val CellGap = 3.dp
@@ -79,9 +80,9 @@ fun YearHeatmap(
     }
 
     val dark = isSystemInDarkTheme()
-    val accent = MiuixTheme.colorScheme.primary
-    val empty = MiuixTheme.colorScheme.outline
-    val summaryColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val accent = AppTheme.colors.primary
+    val empty = AppTheme.colors.outline
+    val summaryColor = AppTheme.colors.onSurfaceVariantSummary
 
     var selectedDate by remember { mutableStateOf(today) }
     val selectedUsage = byDate[selectedDate]
@@ -92,7 +93,7 @@ fun YearHeatmap(
                 for (index in 0 until 7) {
                     Box(Modifier.height(Step), contentAlignment = Alignment.CenterStart) {
                         if (index == 0 || index == 2 || index == 4) {
-                            Text(
+                            AppText(
                                 text = stringResource(
                                     when (index) {
                                         0 -> R.string.stats_weekday_mon
@@ -118,7 +119,7 @@ fun YearHeatmap(
                             .map { week.plusDays(it.toLong()) }
                             .firstOrNull { it.dayOfMonth == 1 && !it.isAfter(today) }
                         if (firstOfMonth != null) {
-                            Text(
+                            AppText(
                                 text = formatMonth(firstOfMonth),
                                 fontSize = 10.sp,
                                 color = summaryColor,
@@ -147,7 +148,7 @@ fun YearHeatmap(
                                             .background(heatColor(heatLevel(minutes), accent, empty, dark))
                                             .then(
                                                 if (selected) {
-                                                    Modifier.border(1.dp, MiuixTheme.colorScheme.onSurface, CellShape)
+                                                    Modifier.border(1.dp, AppTheme.colors.onSurface, CellShape)
                                                 } else {
                                                     Modifier
                                                 }
@@ -168,7 +169,7 @@ fun YearHeatmap(
         Spacer(Modifier.height(10.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
+            AppText(
                 text = stringResource(R.string.stats_heatmap_less),
                 fontSize = 10.sp,
                 color = summaryColor
@@ -184,7 +185,7 @@ fun YearHeatmap(
                 Spacer(Modifier.width(3.dp))
             }
             Spacer(Modifier.width(3.dp))
-            Text(
+            AppText(
                 text = stringResource(R.string.stats_heatmap_more),
                 fontSize = 10.sp,
                 color = summaryColor
@@ -193,14 +194,14 @@ fun YearHeatmap(
 
         Spacer(Modifier.height(8.dp))
 
-        Text(
+        AppText(
             text = stringResource(
                 R.string.stats_heatmap_detail,
                 formatDay(selectedDate),
                 formatDuration(selectedUsage?.totalMillis ?: 0L),
                 selectedUsage?.browseCount ?: 0
             ),
-            style = MiuixTheme.textStyles.footnote2,
+            style = AppTheme.textStyles.footnote2,
             color = summaryColor
         )
     }
