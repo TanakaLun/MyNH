@@ -126,6 +126,7 @@ fun DownloadOverlayRoot(
         backdrop = null,
         handlePanel = true,
         enableWindowDim = false,
+        enablePullUp = false,
         onDismissRequest = {
             if (selectedIds.isNotEmpty()) selectedIds = emptySet() else showQueue = false
         },

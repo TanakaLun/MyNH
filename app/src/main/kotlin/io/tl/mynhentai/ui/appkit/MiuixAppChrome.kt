@@ -4,6 +4,8 @@ import io.tl.mynhentai.ui.components.LocalSurfaceEffect
 import io.tl.mynhentai.ui.components.SurfaceEffect
 import io.tl.mynhentai.ui.components.NavbarItem
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -59,7 +61,11 @@ internal fun MiuixAppTopBar(
             progressiveBlur = backdrop != null,
             defaultWindowInsetsPadding = false,
             navigationIcon = navigationIcon,
-            actions = actions,
+            actions = {
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    actions()
+                }
+            },
             bottomContent = bottomContent,
         )
 
