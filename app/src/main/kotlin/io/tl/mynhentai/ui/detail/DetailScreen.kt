@@ -1,5 +1,25 @@
 package io.tl.mynhentai.ui.detail
 
+import io.tl.mynhentai.ui.appkit.AppButton
+import io.tl.mynhentai.ui.appkit.AppButtonDefaults
+import io.tl.mynhentai.ui.appkit.AppCard
+import io.tl.mynhentai.ui.appkit.AppDialog
+import io.tl.mynhentai.ui.appkit.AppDialogButton
+import io.tl.mynhentai.ui.appkit.AppIcon
+import io.tl.mynhentai.ui.appkit.AppIconButton
+import io.tl.mynhentai.ui.appkit.AppIcons
+import io.tl.mynhentai.ui.appkit.AppInfiniteProgressIndicator
+import io.tl.mynhentai.ui.appkit.AppScaffold
+import io.tl.mynhentai.ui.appkit.AppSmallTitle
+import io.tl.mynhentai.ui.appkit.AppSnackbarHostState
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+import io.tl.mynhentai.ui.appkit.AppTopBar
+import io.tl.mynhentai.ui.appkit.appLayerBackdrop
+import io.tl.mynhentai.ui.appkit.appScrollEndHaptic
+import io.tl.mynhentai.ui.appkit.rememberAppBackdrop
+import io.tl.mynhentai.ui.appkit.rememberAppScrollBehavior
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -42,7 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -52,43 +71,17 @@ import coil.compose.AsyncImage
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.model.MangaSummary
 import io.tl.mynhentai.data.model.Tag
-import io.tl.mynhentai.ui.components.AppTopBar
 import io.tl.mynhentai.ui.components.AppSnackbarHost
 import io.tl.mynhentai.ui.components.DownloadDialog
 import io.tl.mynhentai.ui.components.NetworkErrorDialog
 import io.tl.mynhentai.ui.components.TagChip
-import io.tl.mynhentai.ui.components.AppDialog
-import io.tl.mynhentai.ui.components.AppDialogButton
-import io.tl.mynhentai.ui.components.AppIconButton
-import io.tl.mynhentai.ui.components.MangaCoverPreview
-import io.tl.mynhentai.ui.components.mangaCoverPreview
-import io.tl.mynhentai.ui.components.mangaCoverTransition
-import io.tl.mynhentai.ui.components.mangaDetailCoverTransition
-import io.tl.mynhentai.ui.components.rememberMangaCoverSource
-import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
+import io.tl.mynhentai.ui.navigation.MangaCoverPreview
+import io.tl.mynhentai.ui.navigation.mangaCoverPreview
+import io.tl.mynhentai.ui.navigation.mangaCoverTransition
+import io.tl.mynhentai.ui.navigation.mangaDetailCoverTransition
+import io.tl.mynhentai.ui.navigation.rememberMangaCoverSource
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Favorites
-import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
-import top.yukonga.miuix.kmp.icon.extended.Play
-import top.yukonga.miuix.kmp.icon.extended.Link
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -107,7 +100,7 @@ fun DetailScreen(
     val archiveError by viewModel.archiveError.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val snackbarHostState = remember { AppSnackbarHostState() }
     var blacklistTag by remember { mutableStateOf<Tag?>(null) }
     var showDownloadDialog by remember { mutableStateOf(false) }
 
@@ -115,11 +108,11 @@ fun DetailScreen(
         viewModel.load(galleryId)
     }
 
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberSurfaceBackdrop()
+    val topAppBarScrollBehavior = rememberAppScrollBehavior()
+    val backdrop = rememberAppBackdrop()
     val scaffoldInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
-    Scaffold(
+    AppScaffold(
         contentWindowInsets = scaffoldInsets,
         snackbarHost = {
             AppSnackbarHost(state = snackbarHostState, scaffoldInsets = scaffoldInsets)
@@ -132,7 +125,7 @@ fun DetailScreen(
                 navigationIcon = {
                     AppIconButton(
                         onClick = onBack,
-                        icon = MiuixIcons.Back,
+                        icon = AppIcons.Back,
                         contentDescription = stringResource(R.string.back)
                     )
                 },
@@ -146,7 +139,7 @@ fun DetailScreen(
                                 )
                             }
                         },
-                        icon = MiuixIcons.Link,
+                        icon = AppIcons.Link,
                         contentDescription = stringResource(R.string.share)
                     )
                 }
@@ -216,13 +209,13 @@ fun DetailScreen(
                 onDismissRequest = { viewModel.consumeArchiveError() }
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
+                    AppText(
                         text = buildString {
                             append(stringResource(archiveFailure.messageRes))
                             archiveFailure.detail?.takeIf { it.isNotBlank() }?.let { append(": $it") }
                         },
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        style = AppTheme.textStyles.body2,
+                        color = AppTheme.colors.onSurfaceVariantSummary
                     )
                     AppDialogButton(
                         text = stringResource(R.string.close),
@@ -247,7 +240,7 @@ fun DetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (backdrop != null) Modifier.layerBackdrop(backdrop)
+                    if (backdrop != null) Modifier.appLayerBackdrop(backdrop)
                     else Modifier
                 )
         ) {
@@ -255,7 +248,7 @@ fun DetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
-                    .scrollEndHaptic()
+                    .appScrollEndHaptic()
                     .verticalScroll(rememberScrollState())
             ) {
                 Column(
@@ -291,7 +284,7 @@ fun DetailScreen(
                                         .padding(vertical = 48.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    InfiniteProgressIndicator()
+                                    AppInfiniteProgressIndicator()
                                 }
                             }
                         }
@@ -309,14 +302,14 @@ fun DetailScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                 ) {
-                                    Button(
+                                    AppButton(
                                         onClick = { },
                                         modifier = Modifier.fillMaxWidth(),
-                                        colors = ButtonDefaults.buttonColorsPrimary()
+                                        colors = AppButtonDefaults.buttonColorsPrimary()
                                     ) {
-                                        Icon(MiuixIcons.Play, null, Modifier.size(18.dp))
+                                        AppIcon(AppIcons.Play, null, Modifier.size(18.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text(stringResource(R.string.read))
+                                        AppText(stringResource(R.string.read))
                                     }
                                     Box(
                                         modifier = Modifier
@@ -329,24 +322,24 @@ fun DetailScreen(
                                     )
                                 }
         
-                                Button(
+                                AppButton(
                                     onClick = {
                                         viewModel.toggleFavorite(detail, state.isFavorite)
                                     },
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(
-                                        if (state.isFavorite) MiuixIcons.FavoritesFill
-                                        else MiuixIcons.Favorites,
+                                    AppIcon(
+                                        if (state.isFavorite) AppIcons.FavoritesFill
+                                        else AppIcons.Favorites,
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(6.dp))
-                                    Text(if (state.isFavorite) stringResource(R.string.favorited) else stringResource(R.string.favorite))
+                                    AppText(if (state.isFavorite) stringResource(R.string.favorited) else stringResource(R.string.favorite))
                                 }
                             }
         
-                    Card(
+                    AppCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp),
@@ -365,14 +358,14 @@ fun DetailScreen(
                                             modifier = Modifier
                                                 .height(28.dp)
                                                 .clip(RoundedCornerShape(14.dp))
-                                                .background(MiuixTheme.colorScheme.tertiaryContainer)
+                                                .background(AppTheme.colors.tertiaryContainer)
                                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Text(
+                                            AppText(
                                                 text = type.replaceFirstChar { it.uppercase() },
-                                                style = MiuixTheme.textStyles.footnote2,
-                                                color = MiuixTheme.colorScheme.onTertiaryContainer
+                                                style = AppTheme.textStyles.footnote2,
+                                                color = AppTheme.colors.onTertiaryContainer
                                             )
                                         }
                                         tags.forEach { tag ->
@@ -391,8 +384,8 @@ fun DetailScreen(
                             }
                         }
                             
-                        SmallTitle(text = stringResource(R.string.pages_preview))
-                        Card(
+                        AppSmallTitle(text = stringResource(R.string.pages_preview))
+                        AppCard(
                             modifier = Modifier.padding(horizontal = 12.dp),
                             insideMargin = androidx.compose.foundation.layout.PaddingValues(12.dp)
                         ) {
@@ -428,8 +421,8 @@ fun DetailScreen(
                             }
 
                         if (related.isNotEmpty()) {
-                            SmallTitle(text = stringResource(R.string.related_galleries))
-                            Card(
+                            AppSmallTitle(text = stringResource(R.string.related_galleries))
+                            AppCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 12.dp),
@@ -460,7 +453,7 @@ fun DetailScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    InfiniteProgressIndicator()
+                    AppInfiniteProgressIndicator()
                 }
             }
         }
@@ -498,15 +491,15 @@ private fun DetailHeader(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
+            AppText(
                 text = title,
-                style = MiuixTheme.textStyles.title3
+                style = AppTheme.textStyles.title3
             )
             if (pageSummary != null) {
-                Text(
+                AppText(
                     text = pageSummary,
-                    style = MiuixTheme.textStyles.body1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    style = AppTheme.textStyles.body1,
+                    color = AppTheme.colors.onSurfaceVariantSummary
                 )
             }
         }
@@ -552,10 +545,10 @@ private fun RelatedMangaItem(
                 .mangaCoverTransition(source)
                 .clip(RoundedCornerShape(12.dp))
         )
-        Text(
+        AppText(
             text = manga.englishTitle ?: manga.japaneseTitle ?: "",
-            style = MiuixTheme.textStyles.footnote2,
-            color = MiuixTheme.colorScheme.onSurface,
+            style = AppTheme.textStyles.footnote2,
+            color = AppTheme.colors.onSurface,
             maxLines = 2,
             modifier = Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp)
         )

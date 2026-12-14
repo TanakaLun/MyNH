@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Adapted from the Miuix example BackNavigationIcon using this release's vector icons.
 
-package io.tl.mynhentai.ui.components
+package io.tl.mynhentai.ui.appkit
 
+import io.tl.mynhentai.ui.components.LocalSurfaceEffect
+import io.tl.mynhentai.ui.components.SurfaceEffect
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,7 +24,7 @@ import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun AppBackNavigationIcon(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MiuixAppBackNavigationIcon(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val glassStyle = LocalSurfaceEffect.current == SurfaceEffect.GLASS
     val layoutDirection = LocalLayoutDirection.current
     val icon: @Composable () -> Unit = {

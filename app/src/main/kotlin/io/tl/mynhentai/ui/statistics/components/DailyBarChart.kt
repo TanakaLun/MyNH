@@ -1,5 +1,8 @@
 package io.tl.mynhentai.ui.statistics.components
 
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,8 +21,6 @@ import androidx.compose.ui.unit.dp
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.model.DailyUsage
 import io.tl.mynhentai.ui.statistics.formatDay
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun DailyBarChart(
@@ -29,15 +30,15 @@ fun DailyBarChart(
 ) {
     val data = remember(daily, rangeDays) { daily.takeLast(rangeDays) }
     val maxMinutes = remember(data) { data.maxOfOrNull { it.totalMinutes }?.coerceAtLeast(1) ?: 1 }
-    val barColor = MiuixTheme.colorScheme.primary
-    val trackColor = MiuixTheme.colorScheme.surfaceVariant
+    val barColor = AppTheme.colors.primary
+    val trackColor = AppTheme.colors.surfaceVariant
 
     Column(modifier = modifier) {
         if (data.none { it.hasActivity }) {
-            Text(
+            AppText(
                 text = stringResource(R.string.stats_daily_empty),
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = AppTheme.textStyles.footnote2,
+                color = AppTheme.colors.onSurfaceVariantSummary,
                 modifier = Modifier.padding(vertical = 24.dp)
             )
         } else {
@@ -76,15 +77,15 @@ fun DailyBarChart(
                     .padding(top = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
+                AppText(
                     text = data.firstOrNull()?.let { formatDay(it.date) } ?: "",
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    style = AppTheme.textStyles.footnote2,
+                    color = AppTheme.colors.onSurfaceVariantSummary
                 )
-                Text(
+                AppText(
                     text = data.lastOrNull()?.let { formatDay(it.date) } ?: "",
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    style = AppTheme.textStyles.footnote2,
+                    color = AppTheme.colors.onSurfaceVariantSummary
                 )
             }
         }

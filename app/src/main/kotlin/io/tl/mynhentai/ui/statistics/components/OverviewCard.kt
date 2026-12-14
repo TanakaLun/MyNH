@@ -1,5 +1,9 @@
 package io.tl.mynhentai.ui.statistics.components
 
+import io.tl.mynhentai.ui.appkit.AppCard
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,16 +22,13 @@ import androidx.compose.ui.unit.dp
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.model.UsageStats
 import io.tl.mynhentai.ui.statistics.formatDuration
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun OverviewCard(
     stats: UsageStats,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    AppCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -66,7 +67,7 @@ fun OverviewCard(
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp))
-                        .background(MiuixTheme.colorScheme.surfaceVariant)
+                        .background(AppTheme.colors.surfaceVariant)
                 ) {
                     if (ratio > 0f) {
                         Box(
@@ -74,7 +75,7 @@ fun OverviewCard(
                                 .fillMaxWidth(ratio)
                                 .fillMaxHeight()
                                 .clip(RoundedCornerShape(3.dp))
-                                .background(MiuixTheme.colorScheme.primary)
+                                .background(AppTheme.colors.primary)
                         )
                     }
                 }
@@ -82,30 +83,30 @@ fun OverviewCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
+                    AppText(
                         text = stringResource(
                             R.string.stats_reading_ratio,
                             (ratio * 100).toInt()
                         ),
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        style = AppTheme.textStyles.footnote2,
+                        color = AppTheme.colors.onSurfaceVariantSummary
                     )
-                    Text(
+                    AppText(
                         text = formatDuration(stats.readingMillis),
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        style = AppTheme.textStyles.footnote2,
+                        color = AppTheme.colors.onSurfaceVariantSummary
                     )
                 }
             }
 
-            Text(
+            AppText(
                 text = stringResource(
                     R.string.stats_streak_summary,
                     stats.habits.streakDays,
                     stats.habits.distinctGalleries
                 ),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                style = AppTheme.textStyles.footnote1,
+                color = AppTheme.colors.onSurfaceVariantSummary
             )
         }
     }
@@ -118,15 +119,15 @@ private fun Metric(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
+        AppText(
             text = label,
-            style = MiuixTheme.textStyles.footnote2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+            style = AppTheme.textStyles.footnote2,
+            color = AppTheme.colors.onSurfaceVariantSummary
         )
-        Text(
+        AppText(
             text = value,
-            style = MiuixTheme.textStyles.title3,
-            color = MiuixTheme.colorScheme.onSurface
+            style = AppTheme.textStyles.title3,
+            color = AppTheme.colors.onSurface
         )
     }
 }

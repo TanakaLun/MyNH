@@ -15,6 +15,7 @@ koinCompose = "4.2.2"
 kotlinxSerializationJson = "1.13.0"
 retrofitKotlinxSerialization = "1.0.0"
 miuix = "0.9.5-rc02"
+coui = "2.1.0"
 aboutLibraries = "15.3.0"
 
 [plugins]
@@ -26,6 +27,12 @@ ksp = { id = "com.google.devtools.ksp", version = "2.3.14" }
 about-libraries = { id = "com.mikepenz.aboutlibraries.plugin", version.ref = "aboutLibraries" }
 
 [libraries]
+coui-ui = { group = "io.github.suqi8.coui.kmp", name = "coui-ui-android", version.ref = "coui" }
+coui-preference = { group = "io.github.suqi8.coui.kmp", name = "coui-preference-android", version.ref = "coui" }
+coui-icons = { group = "io.github.suqi8.coui.kmp", name = "coui-icons-android", version.ref = "coui" }
+coui-blur = { group = "io.github.suqi8.coui.kmp", name = "coui-blur-android", version.ref = "coui" }
+coui-squircle = { group = "io.github.suqi8.coui.kmp", name = "coui-squircle-android", version.ref = "coui" }
+coui-core = { group = "io.github.suqi8.coui.kmp", name = "coui-core-android", version.ref = "coui" }
 aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutLibraries" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }

@@ -1,5 +1,19 @@
 package io.tl.mynhentai.ui.search
 
+import io.tl.mynhentai.ui.appkit.AppCard
+import io.tl.mynhentai.ui.appkit.AppIcon
+import io.tl.mynhentai.ui.appkit.AppIconButton
+import io.tl.mynhentai.ui.appkit.AppIcons
+import io.tl.mynhentai.ui.appkit.AppInputField
+import io.tl.mynhentai.ui.appkit.AppScaffold
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+import io.tl.mynhentai.ui.appkit.AppTopBar
+import io.tl.mynhentai.ui.appkit.appLayerBackdrop
+import io.tl.mynhentai.ui.appkit.appScrollEndHaptic
+import io.tl.mynhentai.ui.appkit.rememberAppBackdrop
+import io.tl.mynhentai.ui.appkit.rememberAppScrollBehavior
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,30 +35,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.tl.mynhentai.R
-import io.tl.mynhentai.ui.components.AppTopBar
-import io.tl.mynhentai.ui.components.AppIconButton
-import io.tl.mynhentai.ui.components.rememberSurfaceBackdrop
 import org.koin.androidx.compose.koinViewModel
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Recent
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 @Composable
 fun SearchScreen(
@@ -55,8 +51,8 @@ fun SearchScreen(
 ) {
     val searchHistory by viewModel.searchHistory.collectAsState()
     var query by remember { mutableStateOf(initialQuery) }
-    val topAppBarScrollBehavior = MiuixScrollBehavior()
-    val backdrop = rememberSurfaceBackdrop()
+    val topAppBarScrollBehavior = rememberAppScrollBehavior()
+    val backdrop = rememberAppBackdrop()
 
     LaunchedEffect(initialQuery) {
         if (initialQuery.isNotBlank()) {
@@ -64,7 +60,7 @@ fun SearchScreen(
         }
     }
 
-    Scaffold(
+    AppScaffold(
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.search),
@@ -73,7 +69,7 @@ fun SearchScreen(
                 navigationIcon = {
                     AppIconButton(
                         onClick = onBack,
-                        icon = MiuixIcons.Back,
+                        icon = AppIcons.Back,
                         contentDescription = stringResource(R.string.back)
                     )
                 }
@@ -84,7 +80,7 @@ fun SearchScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (backdrop != null) Modifier.layerBackdrop(backdrop)
+                    if (backdrop != null) Modifier.appLayerBackdrop(backdrop)
                     else Modifier
                 )
         ) {
@@ -102,7 +98,7 @@ fun SearchScreen(
                         .weight(1f)
                         .padding(horizontal = 12.dp)
                 ) {
-                    InputField(
+                    AppInputField(
                         query = query,
                         onQueryChange = { query = it },
                         onSearch = { q ->
@@ -115,7 +111,7 @@ fun SearchScreen(
                         label = stringResource(R.string.search_hint)
                     )
                 }
-                Text(
+                AppText(
                     text = stringResource(R.string.cancel),
                     modifier = Modifier
                         .padding(start = 8.dp, end = 16.dp)
@@ -124,9 +120,9 @@ fun SearchScreen(
                             indication = null,
                             onClick = onBack
                         ),
-                    style = MiuixTheme.textStyles.title4
+                    style = AppTheme.textStyles.title4
                         .copy(fontWeight = FontWeight.Bold),
-                    color = MiuixTheme.colorScheme.primary
+                    color = AppTheme.colors.primary
                 )
             }
 
@@ -135,11 +131,11 @@ fun SearchScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
-                        .scrollEndHaptic(),
+                        .appScrollEndHaptic(),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     items(searchHistory, key = { it }) { historyItem ->
-                        Card(
+                        AppCard(
                             modifier = Modifier.padding(bottom = 4.dp),
                             insideMargin = PaddingValues(0.dp),
                             showIndication = true,
@@ -155,21 +151,21 @@ fun SearchScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    MiuixIcons.Recent,
+                                AppIcon(
+                                    AppIcons.Recent,
                                     contentDescription = null,
-                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    tint = AppTheme.colors.onSurfaceVariantSummary,
                                     modifier = Modifier.size(20.dp)
                                 )
-                                Text(
+                                AppText(
                                     text = historyItem,
                                     modifier = Modifier.weight(1f)
                                 )
-                                IconButton(onClick = { viewModel.removeHistoryItem(historyItem) }) {
-                                    Icon(
-                                        MiuixIcons.Close,
+                                AppIconButton(onClick = { viewModel.removeHistoryItem(historyItem) }) {
+                                    AppIcon(
+                                        AppIcons.Close,
                                         contentDescription = "Remove",
-                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                        tint = AppTheme.colors.onSurfaceVariantSummary
                                     )
                                 }
                             }
@@ -181,7 +177,7 @@ fun SearchScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(stringResource(R.string.search_empty))
+                    AppText(stringResource(R.string.search_empty))
                 }
             }
         }

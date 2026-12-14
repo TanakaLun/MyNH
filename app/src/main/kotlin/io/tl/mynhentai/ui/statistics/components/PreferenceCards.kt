@@ -1,5 +1,9 @@
 package io.tl.mynhentai.ui.statistics.components
 
+import io.tl.mynhentai.ui.appkit.AppCard
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTheme
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,9 +30,6 @@ import io.tl.mynhentai.data.model.TagPreference
 import io.tl.mynhentai.ui.statistics.formatDuration
 import io.tl.mynhentai.ui.statistics.peakPeriodOf
 import io.tl.mynhentai.ui.statistics.tagTypeLabelRes
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Locale
 
 @Composable
@@ -36,7 +37,7 @@ fun TopTagsCard(
     topTags: List<TagPreference>,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    AppCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -54,30 +55,30 @@ fun TopTagsCard(
 
 @Composable
 private fun TagPreferenceRow(rank: Int, tag: TagPreference) {
-    val primary = MiuixTheme.colorScheme.primary
+    val primary = AppTheme.colors.primary
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
+            AppText(
                 text = "$rank",
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                style = AppTheme.textStyles.footnote2,
+                color = AppTheme.colors.onSurfaceVariantSummary
             )
-            Text(
+            AppText(
                 text = tag.name,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurface,
+                style = AppTheme.textStyles.body2,
+                color = AppTheme.colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            Text(
+            AppText(
                 text = "${tag.readCount} · ${formatDuration(tag.totalMillis)}",
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                style = AppTheme.textStyles.footnote2,
+                color = AppTheme.colors.onSurfaceVariantSummary
             )
         }
         Box(
@@ -85,7 +86,7 @@ private fun TagPreferenceRow(rank: Int, tag: TagPreference) {
                 .fillMaxWidth()
                 .height(5.dp)
                 .clip(RoundedCornerShape(3.dp))
-                .background(MiuixTheme.colorScheme.surfaceVariant)
+                .background(AppTheme.colors.surfaceVariant)
         ) {
             val fraction = tag.score.coerceIn(0f, 1f)
             if (fraction > 0f) {
@@ -107,7 +108,7 @@ fun TasteProfileCard(
     tagGroups: List<TagGroup>,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    AppCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -117,10 +118,10 @@ fun TasteProfileCard(
             } else {
                 tagGroups.forEach { group ->
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
+                        AppText(
                             text = stringResource(tagTypeLabelRes(group.type)),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            style = AppTheme.textStyles.footnote2,
+                            color = AppTheme.colors.onSurfaceVariantSummary
                         )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -142,13 +143,13 @@ private fun TagChip(text: String) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(MiuixTheme.colorScheme.tertiaryContainer)
+            .background(AppTheme.colors.tertiaryContainer)
             .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
-        Text(
+        AppText(
             text = text,
-            style = MiuixTheme.textStyles.footnote2,
-            color = MiuixTheme.colorScheme.onTertiaryContainer
+            style = AppTheme.textStyles.footnote2,
+            color = AppTheme.colors.onTertiaryContainer
         )
     }
 }
@@ -158,7 +159,7 @@ fun HabitCard(
     habits: HabitStats,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    AppCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -196,24 +197,24 @@ private fun HabitRow(label: String, value: String) {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
+        AppText(
             text = label,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+            style = AppTheme.textStyles.body2,
+            color = AppTheme.colors.onSurfaceVariantSummary
         )
-        Text(
+        AppText(
             text = value,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurface
+            style = AppTheme.textStyles.body2,
+            color = AppTheme.colors.onSurface
         )
     }
 }
 
 @Composable
 private fun EmptyHint() {
-    Text(
+    AppText(
         text = stringResource(R.string.stats_empty_hint),
-        style = MiuixTheme.textStyles.footnote2,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+        style = AppTheme.textStyles.footnote2,
+        color = AppTheme.colors.onSurfaceVariantSummary
     )
 }

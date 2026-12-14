@@ -127,6 +127,9 @@ class DetailViewModel(
                         title = filename,
                         targetDir = DownloadManager.defaultDownloadPath,
                         format = format,
+                        thumbnail = cdnRepository.resolveThumbnailUrl(detail.cover.path),
+                        thumbnailWidth = detail.cover.width,
+                        thumbnailHeight = detail.cover.height,
                     )
                 },
                 onFailure = { error ->
@@ -181,7 +184,12 @@ class DetailViewModel(
 
     fun startDownload(context: Context, detail: MangaDetail, filename: String, targetDir: String) {
         val pages = detail.pages.map { it.number to cdnRepository.resolveImageUrl(it.path) }
-        DownloadService.startDownload(context, pages, detail.id, filename, targetDir)
+        DownloadService.startDownload(
+            context, pages, detail.id, filename, targetDir,
+            thumbnail = cdnRepository.resolveThumbnailUrl(detail.cover.path),
+            thumbnailWidth = detail.cover.width,
+            thumbnailHeight = detail.cover.height,
+        )
     }
 
     fun startCache(context: Context, detail: MangaDetail) {
@@ -190,7 +198,12 @@ class DetailViewModel(
                 withContext(Dispatchers.IO) { offlineStore.prepare(detail) }
                 val pages = detail.pages.map { it.number to cdnRepository.resolveImageUrl(it.path) }
                 val title = detail.title.pretty ?: detail.title.english ?: "gallery_${detail.id}"
-                DownloadService.startCache(context, pages, detail.id, title)
+                DownloadService.startCache(
+                    context, pages, detail.id, title,
+                    thumbnail = cdnRepository.resolveThumbnailUrl(detail.cover.path),
+                    thumbnailWidth = detail.cover.width,
+                    thumbnailHeight = detail.cover.height,
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

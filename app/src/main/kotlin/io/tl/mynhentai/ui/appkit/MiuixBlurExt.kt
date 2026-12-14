@@ -1,4 +1,4 @@
-package io.tl.mynhentai.ui.components
+package io.tl.mynhentai.ui.appkit
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable

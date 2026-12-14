@@ -1,5 +1,9 @@
 package io.tl.mynhentai.ui.components
 
+import io.tl.mynhentai.ui.appkit.AppBackdrop
+import io.tl.mynhentai.ui.appkit.AppDialog
+import io.tl.mynhentai.ui.appkit.AppDialogButton
+
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -13,8 +17,6 @@ import androidx.compose.ui.unit.dp
 import io.tl.mynhentai.R
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.Backdrop
 import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
@@ -25,7 +27,7 @@ fun NetworkErrorDialog(
     error: Throwable,
     onRetry: () -> Unit,
     onExit: () -> Unit,
-    backdrop: Backdrop? = null,
+    backdrop: AppBackdrop? = null,
     renderInRootScaffold: Boolean = true,
 ) {
     val context = LocalContext.current

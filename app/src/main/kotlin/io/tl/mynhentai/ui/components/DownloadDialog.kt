@@ -1,35 +1,36 @@
 package io.tl.mynhentai.ui.components
 
+import io.tl.mynhentai.ui.appkit.AppBackdrop
+import io.tl.mynhentai.ui.appkit.AppDialog
+import io.tl.mynhentai.ui.appkit.AppDialogButton
+import io.tl.mynhentai.ui.appkit.AppText
+import io.tl.mynhentai.ui.appkit.AppTextField
+import io.tl.mynhentai.ui.appkit.AppTheme
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.model.MangaDetail
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun DownloadDialog(
     detail: MangaDetail,
     archiveAvailable: Boolean,
-    backdrop: Backdrop?,
+    backdrop: AppBackdrop?,
     onDismiss: () -> Unit,
     onDownload: (filename: String, path: String) -> Unit,
     onArchive: (filename: String, format: String) -> Unit,
     onCache: () -> Unit
 ) {
-    var filename by remember { mutableStateOf(detail.title.pretty ?: detail.title.english ?: "gallery_${detail.id}") }
+    val filename = rememberTextFieldState(initialText = detail.title.pretty ?: detail.title.english ?: "gallery_${detail.id}")
 
     AppDialog(
         show = true,
@@ -38,23 +39,22 @@ fun DownloadDialog(
         onDismissRequest = onDismiss
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextField(
-                value = filename,
-                onValueChange = { filename = it },
+            AppTextField(
+                state = filename,
                 label = stringResource(R.string.filename),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Text(
+            AppText(
                 text = stringResource(R.string.save_to, DownloadManager.defaultDownloadPath),
-                style = MiuixTheme.textStyles.body1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                style = AppTheme.textStyles.body1,
+                color = AppTheme.colors.onSurfaceVariantSummary
             )
 
-            Text(
+            AppText(
                 text = stringResource(R.string.download_bg_hint),
-                style = MiuixTheme.textStyles.body1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                style = AppTheme.textStyles.body1,
+                color = AppTheme.colors.onSurfaceVariantSummary
             )
 
             if (archiveAvailable) {
@@ -64,12 +64,12 @@ fun DownloadDialog(
                 ) {
                     AppDialogButton(
                         text = stringResource(R.string.download_as_cbz),
-                        onClick = { onArchive(filename, "cbz") },
+                        onClick = { onArchive(filename.text.toString(), "cbz") },
                         modifier = Modifier.weight(1f)
                     )
                     AppDialogButton(
                         text = stringResource(R.string.download_as_zip),
-                        onClick = { onArchive(filename, "zip") },
+                        onClick = { onArchive(filename.text.toString(), "zip") },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -82,7 +82,7 @@ fun DownloadDialog(
                 if (!archiveAvailable) {
                     AppDialogButton(
                         text = stringResource(R.string.download_pages_zip),
-                        onClick = { onDownload(filename, DownloadManager.defaultDownloadPath) },
+                        onClick = { onDownload(filename.text.toString(), DownloadManager.defaultDownloadPath) },
                         modifier = Modifier.weight(1f),
                         primary = true
                     )

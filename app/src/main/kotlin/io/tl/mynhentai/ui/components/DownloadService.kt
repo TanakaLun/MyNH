@@ -286,7 +286,7 @@ class DownloadService : Service() {
                                 response.use {
                                     if (!response.isSuccessful) throw IOException(if (response.code == 429) getString(R.string.error_http_429)
                                         else getString(R.string.error_http_status, response.code))
-                                    val body = response.body ?: throw IOException(getString(R.string.error_empty_response))
+                                    val body = response.body
                                     body.byteStream().use { input -> AtomicPageTransfer.write(input, file, body.contentLength()) { bytes ->
                                         if (!continuation.isActive) throw CancellationException()
                                         progress(bytes, body.contentLength())
@@ -370,10 +370,10 @@ class DownloadService : Service() {
             holder.reportError(DownloadError(task.id, task.kind, task.galleryId, task.title, task.targetDir,
                 task.pages.map { it.number to it.url }, message))
             if (!visible) NotificationManagerCompat.from(this).notify(notificationId,
-                NotificationHelper.buildFailedNotification(this, task.kind, task.title, message))
+                NotificationHelper.buildFailedNotification(this, task.kind, task.title, message, task.galleryId))
         } else if (visible) holder.reportCompletion(DownloadCompleted(task.kind, task.title))
         else NotificationManagerCompat.from(this).notify(notificationId,
-            NotificationHelper.buildCompletionNotification(this, task.kind, task.title, null))
+            NotificationHelper.buildCompletionNotification(this, task.kind, task.title, null, task.galleryId))
     }
 
     private fun statusNotification(text: String? = null) = NotificationHelper.buildDownloadNotification(
@@ -384,6 +384,7 @@ class DownloadService : Service() {
         showProgress = settings.downloadNotificationMode != SettingsHelper.DOWNLOAD_NOTIFY_DISABLED,
         promoted = settings.downloadNotificationMode == SettingsHelper.DOWNLOAD_NOTIFY_LIVE,
         shortText = null,
+        galleryId = jobs.keys.firstOrNull()?.let { store.get(it)?.galleryId },
     )
 
     private fun refreshNotification(force: Boolean = false, text: String? = null) = synchronized(lock) {
@@ -475,29 +476,35 @@ class DownloadService : Service() {
             } }
         }
 
-        fun startDownload(context: Context, pages: List<Pair<Int, String>>, galleryId: Long, title: String, targetDir: String) {
+        fun startDownload(context: Context, pages: List<Pair<Int, String>>, galleryId: Long, title: String, targetDir: String,
+                          thumbnail: String = "", thumbnailWidth: Int = 1, thumbnailHeight: Int = 1) {
             val app = context.applicationContext
             commands.launch { commandGate.withLock {
-                val task = GlobalContext.get().get<DownloadTaskStore>().enqueue(DownloadKind.DOWNLOAD, galleryId, title, pages, targetDir = targetDir)
+                val task = GlobalContext.get().get<DownloadTaskStore>().enqueue(DownloadKind.DOWNLOAD, galleryId, title, pages, targetDir = targetDir,
+                    thumbnail = thumbnail, thumbnailWidth = thumbnailWidth, thumbnailHeight = thumbnailHeight)
                 if (task.resumable) launch(app, task.id)
             } }
         }
 
-        fun startCache(context: Context, pages: List<Pair<Int, String>>, galleryId: Long, title: String) {
+        fun startCache(context: Context, pages: List<Pair<Int, String>>, galleryId: Long, title: String,
+                       thumbnail: String = "", thumbnailWidth: Int = 1, thumbnailHeight: Int = 1) {
             val app = context.applicationContext
             commands.launch { commandGate.withLock {
                 val task = GlobalContext.get().get<DownloadTaskStore>().enqueue(DownloadKind.CACHE, galleryId, title, pages,
-                    directory = GlobalContext.get().get<OfflineStore>().directory(galleryId).absolutePath)
+                    directory = GlobalContext.get().get<OfflineStore>().directory(galleryId).absolutePath,
+                    thumbnail = thumbnail, thumbnailWidth = thumbnailWidth, thumbnailHeight = thumbnailHeight)
                 if (task.resumable) launch(app, task.id)
             } }
         }
 
         @Suppress("UNUSED_PARAMETER")
-        fun startArchive(context: Context, url: String, galleryId: Long, title: String, targetDir: String, format: String) {
+        fun startArchive(context: Context, url: String, galleryId: Long, title: String, targetDir: String, format: String,
+                         thumbnail: String = "", thumbnailWidth: Int = 1, thumbnailHeight: Int = 1) {
             val app = context.applicationContext
             commands.launch { commandGate.withLock {
                 val task = GlobalContext.get().get<DownloadTaskStore>().enqueue(DownloadKind.ARCHIVE, galleryId, title, emptyList(),
-                    targetDir = targetDir, archiveFormat = format.takeIf { it == "zip" } ?: "cbz")
+                    targetDir = targetDir, archiveFormat = format.takeIf { it == "zip" } ?: "cbz",
+                    thumbnail = thumbnail, thumbnailWidth = thumbnailWidth, thumbnailHeight = thumbnailHeight)
                 if (task.resumable) launch(app, task.id)
             } }
         }
