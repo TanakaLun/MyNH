@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -43,8 +44,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import io.tl.mynhentai.R
 import io.tl.mynhentai.data.model.MangaSummary
+import io.tl.mynhentai.data.local.OfflineGallery
 import io.tl.mynhentai.ui.components.AppSnackbarHost
 import io.tl.mynhentai.ui.components.MangaListItem
 import io.tl.mynhentai.ui.components.SelectionToolbar
@@ -211,42 +214,33 @@ fun LibraryScreen(
                         ) {
                             items(downloaded, key = { it.detail.id }) { gallery ->
                                 val detail = gallery.detail
-                                Column {
-                                    MangaListItem(
-                                        manga = MangaSummary(
-                                            id = detail.id,
-                                            mediaId = detail.mediaId,
-                                            englishTitle = detail.title.pretty ?: detail.title.english,
-                                            japaneseTitle = detail.title.japanese,
-                                            thumbnail = detail.cover.path,
-                                            thumbnailWidth = detail.cover.width,
-                                            thumbnailHeight = detail.cover.height,
-                                            numPages = gallery.totalPages
-                                        ),
-                                        imageUrl = viewModel.resolveThumbnailUrl(gallery.coverPath),
-                                        onItemClick = {
-                                            if (selectionMode) {
-                                                selectedIds = if (detail.id in selectedIds) selectedIds - detail.id else selectedIds + detail.id
-                                                if (selectedIds.isEmpty()) selectionMode = false
-                                            } else {
-                                                onItemClick(detail.id)
-                                            }
-                                        },
-                                        onLongClick = {
-                                            selectionMode = true
-                                            selectedIds = setOf(detail.id)
-                                        },
-                                        isSelected = detail.id in selectedIds,
-                                    )
-                                    AppText(
-                                        text = stringResource(
-                                            if (gallery.isComplete) R.string.offline_complete else R.string.offline_partial,
-                                            gallery.cachedPages, gallery.totalPages
-                                        ),
-                                        modifier = Modifier.padding(start = 8.dp),
-                                        color = AppTheme.colors.onSurfaceVariantSummary
-                                    )
-                                }
+                                MangaListItem(
+                                    manga = MangaSummary(
+                                        id = detail.id,
+                                        mediaId = detail.mediaId,
+                                        englishTitle = detail.title.pretty ?: detail.title.english,
+                                        japaneseTitle = detail.title.japanese,
+                                        thumbnail = detail.cover.path,
+                                        thumbnailWidth = detail.cover.width,
+                                        thumbnailHeight = detail.cover.height,
+                                        numPages = gallery.totalPages
+                                    ),
+                                    imageUrl = viewModel.resolveThumbnailUrl(gallery.coverPath),
+                                    onItemClick = {
+                                        if (selectionMode) {
+                                            selectedIds = if (detail.id in selectedIds) selectedIds - detail.id else selectedIds + detail.id
+                                            if (selectedIds.isEmpty()) selectionMode = false
+                                        } else {
+                                            onItemClick(detail.id)
+                                        }
+                                    },
+                                    onLongClick = {
+                                        selectionMode = true
+                                        selectedIds = setOf(detail.id)
+                                    },
+                                    isSelected = detail.id in selectedIds,
+                                    footer = { OfflineProgress(gallery) },
+                                )
                             }
                         }
                     }
@@ -316,4 +310,18 @@ fun LibraryScreen(
             }
         }
     }
+}
+
+@Composable
+private fun OfflineProgress(gallery: OfflineGallery) {
+    val color = when {
+        gallery.isComplete -> if (AppTheme.isDark) Color(0xFF65DB99) else Color(0xFF13743F)
+        else -> if (AppTheme.isDark) Color(0xFFFFD357) else Color(0xFF8A6200)
+    }
+    AppText(
+        text = "${gallery.cachedPages}/${gallery.totalPages}",
+        color = color,
+        style = AppTheme.textStyles.body1,
+        fontWeight = FontWeight.SemiBold,
+    )
 }

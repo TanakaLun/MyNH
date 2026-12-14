@@ -30,6 +30,7 @@ import io.tl.mynhentai.R
 import io.tl.mynhentai.data.local.SettingsHelper
 import io.tl.mynhentai.ui.appkit.AppNavigationBar
 import io.tl.mynhentai.ui.components.DownloadOverlayRoot
+import io.tl.mynhentai.ui.components.DownloadQueue
 import io.tl.mynhentai.ui.components.NavbarItem
 import io.tl.mynhentai.ui.appkit.rememberAppBackdrop
 import io.tl.mynhentai.ui.detail.DetailScreen
@@ -191,15 +192,7 @@ fun MainNavGraph(
         else -> NavTransitions.MiuixDefault
     }
 
-    val showQueueFab = when (navigator.current()) {
-        is AppRoute.Main, is AppRoute.SearchResults, is AppRoute.Detail, is AppRoute.Account -> true
-        else -> false
-    }
-
-    DownloadOverlayRoot(
-        bottomClearance = overlayBottomClearance,
-        showQueueFab = showQueueFab,
-    ) {
+    DownloadOverlayRoot(bottomClearance = overlayBottomClearance) {
     MangaCoverTransitionHost(routes = backStack.toList(), enabled = backAnimStyle != "none") {
     NavDisplay(
         backStack = backStack,
@@ -288,8 +281,10 @@ private fun MainScreenBackHandler(
 @Composable
 private fun MainTabs(navigator: Navigator, onBottomBarHeightChanged: (Int) -> Unit) {
     val settings: SettingsHelper = koinInject()
+    val uiStyle by settings.uiStyleFlow.collectAsState()
     val useFloatingNavbar by settings.useFloatingNavbarFlow.collectAsState()
     val floatingNavbarPosition by settings.floatingNavbarPositionFlow.collectAsState()
+    val surfaceEffect by settings.surfaceEffectFlow.collectAsState()
     val statisticsEnabled by settings.statisticsEnabledFlow.collectAsState()
 
     val items = navbarItems(statisticsEnabled)
@@ -306,39 +301,34 @@ private fun MainTabs(navigator: Navigator, onBottomBarHeightChanged: (Int) -> Un
     MainScreenBackHandler(mainState = mainPagerState, navigator = navigator)
 
     val backdrop = rememberAppBackdrop()
+    val currentRoute = items.getOrNull(mainPagerState.selectedPage)?.route
 
     AppScaffold(
         contentWindowInsets = WindowInsets(0.dp),
         bottomBar = {
             AppNavigationBar(
                 items = items,
-                currentRoute = items.getOrNull(mainPagerState.selectedPage)?.route,
+                currentRoute = currentRoute,
                 onNavigate = { route ->
                     val index = items.indexOfFirst { it.route == route }
                     if (index >= 0) mainPagerState.animateToPage(index)
                 },
                 backdrop = backdrop,
-                useFloating = useFloatingNavbar,
+                useFloating = useFloatingNavbar &&
+                    !(uiStyle == SettingsHelper.UI_STYLE_MIUIX && surfaceEffect == SettingsHelper.SURFACE_EFFECT_GLASS),
                 floatingPosition = floatingNavbarPosition,
                 modifier = Modifier.onSizeChanged { onBottomBarHeightChanged(it.height) },
             )
         }
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (backdrop != null) Modifier.appLayerBackdrop(backdrop)
-                    else Modifier
-                )
-        ) {
+        Box(Modifier.fillMaxSize()) {
             val flingBehavior = PagerDefaults.flingBehavior(
                 state = pagerState,
                 snapAnimationSpec = PagerNavigationSpringSpec,
             )
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().appLayerBackdrop(backdrop),
                 verticalAlignment = Alignment.Top,
                 flingBehavior = flingBehavior,
             ) { page ->
@@ -367,6 +357,15 @@ private fun MainTabs(navigator: Navigator, onBottomBarHeightChanged: (Int) -> Un
                         onAboutClick = { navigator.push(AppRoute.About) }
                     )
                     else -> {}
+                }
+            }
+            if (navigator.current() == AppRoute.Main) {
+                when (currentRoute) {
+                    Routes.HOME, Routes.HISTORY, Routes.LIBRARY -> DownloadQueue(
+                        backdrop = backdrop,
+                        bottomClearance = innerPadding.calculateBottomPadding(),
+                        modifier = Modifier.align(Alignment.BottomEnd),
+                    )
                 }
             }
         }

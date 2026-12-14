@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,46 +48,7 @@ fun MangaListItem(
     onLongClick: (() -> Unit)? = null,
     isSelected: Boolean = false,
     modifier: Modifier = Modifier,
-    enableCoverTransition: Boolean = true,
-    compactSelectionIndicator: Boolean = false,
-) {
-    val language = TagHelper.getLanguage(manga.tagIds)
-    if (enableCoverTransition) {
-        MangaListItemWithCoverTransition(
-            manga = manga,
-            imageUrl = imageUrl,
-            language = language,
-            onItemClick = onItemClick,
-            onLongClick = onLongClick,
-            isSelected = isSelected,
-            compactSelectionIndicator = compactSelectionIndicator,
-            modifier = modifier,
-        )
-    } else {
-        // Queue overlays are hosted above NavDisplay and have no LocalNavTransitionScope.
-        // Keep this branch completely separate so it never evaluates the transition helper.
-        AppCard(
-            modifier = modifier.fillMaxWidth(),
-            cornerRadius = 8.dp,
-            insideMargin = androidx.compose.foundation.layout.PaddingValues(0.dp),
-            onClick = onItemClick,
-            onLongPress = onLongClick,
-        ) {
-            MangaListItemContent(manga, imageUrl, language, isSelected, compactSelectionIndicator, null)
-        }
-    }
-}
-
-@Composable
-private fun MangaListItemWithCoverTransition(
-    manga: MangaSummary,
-    imageUrl: String,
-    language: String?,
-    onItemClick: () -> Unit,
-    onLongClick: (() -> Unit)?,
-    isSelected: Boolean,
-    compactSelectionIndicator: Boolean,
-    modifier: Modifier,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val source = rememberMangaCoverSource(
         galleryId = manga.id,
@@ -105,21 +67,24 @@ private fun MangaListItemWithCoverTransition(
         },
         onLongPress = onLongClick,
     ) {
-        MangaListItemContent(manga, imageUrl, language, isSelected, compactSelectionIndicator, source)
+        MangaListItemContent(manga, imageUrl, isSelected, source, footer)
     }
 }
 
 @Composable
-private fun MangaListItemContent(
+internal fun MangaListItemContent(
     manga: MangaSummary,
     imageUrl: String,
-    language: String?,
     isSelected: Boolean,
-    compactSelectionIndicator: Boolean,
-    source: MangaCoverSource?
+    source: MangaCoverSource? = null,
+    footer: (@Composable () -> Unit)? = null,
 ) {
+    val coverWidth = if (footer != null) 76.dp else 100.dp
+    val ratio = if (manga.thumbnailWidth > 0 && manga.thumbnailHeight > 0) {
+        manga.thumbnailWidth.toFloat() / manga.thumbnailHeight
+    } else 0.7f
     Row(
-        modifier = Modifier.padding(8.dp),
+        modifier = Modifier.padding(if (footer != null) 12.dp else 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box {
@@ -127,11 +92,8 @@ private fun MangaListItemContent(
                 model = imageUrl,
                 contentDescription = manga.englishTitle ?: manga.japaneseTitle,
                 modifier = Modifier
-                    .width(100.dp)
-                    .aspectRatio(
-                        if (manga.thumbnailWidth > 0 && manga.thumbnailHeight > 0) manga.thumbnailWidth.toFloat() / manga.thumbnailHeight
-                        else 0.7f
-                    )
+                    .width(coverWidth)
+                    .aspectRatio(ratio)
                     .then(if (source != null) Modifier.mangaCoverTransition(source) else Modifier)
                     .clip(cardShape),
                 contentScale = ContentScale.Crop,
@@ -139,7 +101,7 @@ private fun MangaListItemContent(
             )
 
             if (isSelected) {
-                if (compactSelectionIndicator) {
+                if (footer != null) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
@@ -158,11 +120,7 @@ private fun MangaListItemContent(
                 } else {
                     Box(
                         modifier = Modifier
-                            .width(100.dp)
-                            .aspectRatio(
-                                if (manga.thumbnailWidth > 0 && manga.thumbnailHeight > 0) manga.thumbnailWidth.toFloat() / manga.thumbnailHeight
-                                else 0.7f
-                            )
+                            .matchParentSize()
                             .clip(cardShape)
                             .background(Color.Black.copy(alpha = 0.5f)),
                         contentAlignment = Alignment.Center
@@ -179,8 +137,10 @@ private fun MangaListItemContent(
         }
 
         Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.weight(1f).then(
+                if (footer != null) Modifier.heightIn(min = coverWidth / ratio) else Modifier
+            ),
+            verticalArrangement = if (footer != null) Arrangement.SpaceBetween else Arrangement.spacedBy(4.dp),
         ) {
             AppText(
                 text = manga.englishTitle ?: manga.japaneseTitle ?: stringResource(R.string.untitled),
@@ -189,7 +149,9 @@ private fun MangaListItemContent(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Row(
+            if (footer != null) {
+                Box(Modifier.align(Alignment.End).padding(top = 8.dp)) { footer() }
+            } else Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -199,6 +161,7 @@ private fun MangaListItemContent(
                     color = AppTheme.colors.onSurfaceVariantSummary
                 )
 
+                val language = TagHelper.getLanguage(manga.tagIds)
                 if (language != null) {
                     Box(
                         modifier = Modifier

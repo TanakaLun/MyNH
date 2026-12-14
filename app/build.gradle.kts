@@ -1,4 +1,12 @@
+import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
 import java.util.Properties
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.commons.ClassRemapper
+import org.objectweb.asm.commons.Remapper
 
 plugins {
     alias(libs.plugins.android.application)
@@ -10,6 +18,24 @@ plugins {
 
 val appVersion = Properties().apply {
     rootProject.file("version.properties").inputStream().use { load(it) }
+}
+
+abstract class CouiMaterialKolor6 : AsmClassVisitorFactory<InstrumentationParameters.None> {
+    override fun isInstrumentable(classData: ClassData) =
+        classData.className == "io.github.suqi8.coui.kmp.theme.ThemeControllerKt"
+
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor =
+        ClassRemapper(nextClassVisitor, object : Remapper(instrumentationContext.apiVersion.get()) {
+            override fun map(internalName: String): String = when (internalName) {
+                "com/materialkolor/scheme/DynamicScheme",
+                "com/materialkolor/scheme/DynamicScheme\$Platform" -> internalName.replace("/scheme/", "/dynamiccolor/")
+                else -> internalName
+            }
+        })
+}
+
+androidComponents.onVariants { variant ->
+    variant.instrumentation.transformClassesWith(CouiMaterialKolor6::class.java, InstrumentationScope.ALL) {}
 }
 
 android {
@@ -71,7 +97,7 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
-    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/aboutLibraries/assets").get().asFile)
+    sourceSets.getByName("main").assets.directories.add(layout.buildDirectory.dir("generated/aboutLibraries/assets").get().asFile.path)
 }
 
 // GitHub Actions exports the release dependency metadata before building either APK.

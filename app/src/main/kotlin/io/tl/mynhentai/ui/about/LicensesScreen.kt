@@ -48,7 +48,9 @@ fun LicensesScreen(onBack: () -> Unit) {
     val metadata by produceState<Result<Libs>?>(initialValue = null, context) {
         value = try {
             Result.success(withContext(Dispatchers.IO) {
-                val json = context.assets.open("aboutlibraries.json").bufferedReader().use { it.readText() }
+                val json = context.resources.openRawResource(R.raw.aboutlibraries)
+                    .bufferedReader()
+                    .use { it.readText() }
                 Libs.Builder().withJson(json).build()
             })
         } catch (error: CancellationException) {

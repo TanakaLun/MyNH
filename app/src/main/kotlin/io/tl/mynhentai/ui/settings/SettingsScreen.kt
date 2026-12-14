@@ -753,19 +753,21 @@ fun SettingsScreen(
                             },
                             onSelectedIndexChange = { viewModel.setSurfaceEffect(it) }
                         )
-                                                AppSwitchPreference(
-                            title = stringResource(R.string.use_floating_navbar),
-                            checked = useFloatingNavbar,
-                            onCheckedChange = { viewModel.setUseFloatingNavbar(it) }
-                        )
-                        androidx.compose.animation.AnimatedVisibility(visible = useFloatingNavbar) {
-                            AppDropdownPreference(
-                                title = stringResource(R.string.floating_navbar_position),
-                                items = positionOptions,
-                                backdrop = backdrop,
-                                selectedIndex = floatingNavbarPosition.coerceIn(0, positionOptions.size - 1),
-                                onSelectedIndexChange = { viewModel.setFloatingNavbarPosition(it) }
+                        if (!(uiStyle == SettingsHelper.UI_STYLE_MIUIX && surfaceEffect == SettingsHelper.SURFACE_EFFECT_GLASS)) {
+                            AppSwitchPreference(
+                                title = stringResource(R.string.use_floating_navbar),
+                                checked = useFloatingNavbar,
+                                onCheckedChange = { viewModel.setUseFloatingNavbar(it) }
                             )
+                            androidx.compose.animation.AnimatedVisibility(visible = useFloatingNavbar) {
+                                AppDropdownPreference(
+                                    title = stringResource(R.string.floating_navbar_position),
+                                    items = positionOptions,
+                                    backdrop = backdrop,
+                                    selectedIndex = floatingNavbarPosition.coerceIn(0, positionOptions.size - 1),
+                                    onSelectedIndexChange = { viewModel.setFloatingNavbarPosition(it) }
+                                )
+                            }
                         }
                         AppDropdownPreference(
                             title = stringResource(R.string.back_animation),

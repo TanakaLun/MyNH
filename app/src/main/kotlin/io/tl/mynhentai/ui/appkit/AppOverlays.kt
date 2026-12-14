@@ -2,7 +2,9 @@ package io.tl.mynhentai.ui.appkit
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,6 +24,9 @@ import io.github.suqi8.coui.kmp.menu.OverlayIconDropdownMenu
 import io.github.suqi8.coui.kmp.overlay.OverlayBottomSheet
 import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
+import io.tl.mynhentai.ui.components.LocalSurfaceEffect
+import io.tl.mynhentai.ui.components.SurfaceEffect
+import top.yukonga.miuix.kmp.glass.GlassCard
 
 @Composable
 fun AppDropdownPreference(
@@ -71,6 +76,7 @@ fun AppBottomSheet(
                 Modifier.couiMaterialBlur(it, MaterialBlurDefaults.bottomSheet(AppTheme.isDark))
             } ?: Modifier,
             backgroundColor = if (backdrop?.coui != null) Color.Transparent else BottomSheetDefaults.backgroundColor(),
+            materialStroke = backdrop?.coui != null,
             handlePanel = handlePanel,
             enableWindowDim = enableWindowDim,
             enablePullUp = enablePullUp,
@@ -83,12 +89,36 @@ fun AppBottomSheet(
         ) {
             Box(
                 Modifier
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = if (handlePanel) 16.dp else 24.dp)
                     .then(if (handlePanel) Modifier.fillMaxSize() else Modifier),
             ) {
                 content()
             }
         }
+    }
+}
+
+@Composable
+fun AppSheetCard(
+    onClick: () -> Unit,
+    onLongPress: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    if (LocalUiStyle.current == UiStyle.MIUIX && LocalSurfaceEffect.current == SurfaceEffect.GLASS) {
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            insideMargin = PaddingValues(0.dp),
+            onClick = onClick,
+            onLongPress = onLongPress,
+        ) { content() }
+    } else {
+        AppCard(
+            modifier = Modifier.fillMaxWidth(),
+            colors = AppCardDefaults.defaultColors(AppTheme.colors.secondaryContainer),
+            insideMargin = PaddingValues(0.dp),
+            onClick = onClick,
+            onLongPress = onLongPress,
+        ) { content() }
     }
 }
 

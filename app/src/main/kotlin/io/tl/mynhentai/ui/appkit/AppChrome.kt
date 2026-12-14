@@ -100,12 +100,14 @@ fun AppIconButton(
 fun AppFloatingActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    backdrop: AppBackdrop? = null,
     content: @Composable () -> Unit,
 ) {
     when (LocalUiStyle.current) {
-        UiStyle.MIUIX -> top.yukonga.miuix.kmp.basic.FloatingActionButton(
+        UiStyle.MIUIX -> MiuixAppFloatingActionButton(
             onClick = onClick,
             modifier = modifier,
+            backdrop = backdrop?.miuix,
             content = content,
         )
         UiStyle.COUI -> FloatingActionButton(

@@ -4,10 +4,10 @@
 
 package io.tl.mynhentai.ui.about
 
+import io.tl.mynhentai.ui.appkit.AppArrowPreference
 import io.tl.mynhentai.ui.appkit.AppCouiAboutPage
 import io.tl.mynhentai.ui.appkit.LocalUiStyle
 import io.tl.mynhentai.ui.appkit.UiStyle
-import io.tl.mynhentai.ui.appkit.AppArrowPreference
 import io.tl.mynhentai.ui.appkit.AppScaffold
 import io.tl.mynhentai.ui.appkit.AppText
 import io.tl.mynhentai.ui.appkit.AppTheme

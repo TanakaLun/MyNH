@@ -1,6 +1,8 @@
 package io.tl.mynhentai.ui.components
 
 import io.tl.mynhentai.ui.appkit.AppBottomSheet
+import io.tl.mynhentai.ui.appkit.AppBackdrop
+import io.tl.mynhentai.ui.appkit.AppSheetCard
 import io.tl.mynhentai.ui.appkit.AppDialog
 import io.tl.mynhentai.ui.appkit.AppDialogButton
 import io.tl.mynhentai.ui.appkit.AppFloatingActionButton
@@ -16,6 +18,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,8 +40,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import io.tl.mynhentai.R
@@ -41,6 +53,7 @@ import io.tl.mynhentai.data.local.DownloadError
 import io.tl.mynhentai.data.local.DownloadKind
 import io.tl.mynhentai.data.local.DownloadStateHolder
 import io.tl.mynhentai.data.local.DownloadStatus
+import io.tl.mynhentai.data.local.DownloadTask
 import io.tl.mynhentai.data.model.MangaSummary
 import org.koin.compose.koinInject
 
@@ -51,15 +64,11 @@ import org.koin.compose.koinInject
 @Composable
 fun DownloadOverlayRoot(
     bottomClearance: Dp = 0.dp,
-    showQueueFab: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val holder: DownloadStateHolder = koinInject()
     val context = LocalContext.current.applicationContext
     val snackbarHostState = remember { AppSnackbarHostState() }
-    val tasks by holder.tasks.collectAsState()
-    var showQueue by remember { mutableStateOf(false) }
-    val overlayBottomClearance = appBottomClearance(bottomClearance)
 
     LaunchedEffect(holder) {
         holder.completions.collect { event ->
@@ -75,38 +84,8 @@ fun DownloadOverlayRoot(
         }
     }
 
-    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     Box(modifier = Modifier.fillMaxSize()) {
         content()
-        if (showQueueFab && tasks.isNotEmpty() && !showQueue) {
-            Box(
-                modifier = Modifier.align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = overlayBottomClearance + 12.dp),
-            ) {
-                AppFloatingActionButton(
-                    onClick = { showQueue = true },
-                    modifier = Modifier.size(56.dp),
-                ) {
-                    AppIcon(
-                        imageVector = AppIcons.Recent,
-                        contentDescription = stringResource(R.string.download_queue),
-                    )
-                }
-                if (tasks.size > 1) {
-                    Box(
-                        modifier = Modifier.align(Alignment.TopEnd)
-                            .background(AppTheme.colors.errorContainer, CircleShape)
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                    ) {
-                        AppText(
-                            text = tasks.size.toString(),
-                            color = AppTheme.colors.onErrorContainer,
-                            style = AppTheme.textStyles.footnote2,
-                        )
-                    }
-                }
-            }
-        }
         AppPopupHost()
         AppSnackbarHost(
             state = snackbarHostState,
@@ -115,6 +94,40 @@ fun DownloadOverlayRoot(
         )
     }
     DownloadRetryDialog(holder = holder, onRetry = { DownloadService.retry(context, it.taskId) })
+}
+
+@Composable
+internal fun DownloadQueue(backdrop: AppBackdrop?, bottomClearance: Dp, modifier: Modifier = Modifier) {
+    val holder: DownloadStateHolder = koinInject()
+    val tasks by holder.tasks.collectAsState()
+    if (tasks.isEmpty()) return
+    val context = LocalContext.current.applicationContext
+    var showQueue by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    if (!showQueue) {
+        Box(modifier.padding(end = 16.dp, bottom = appBottomClearance(bottomClearance) + 12.dp)) {
+            AppFloatingActionButton(
+                onClick = { showQueue = true },
+                modifier = Modifier.size(56.dp),
+                backdrop = backdrop,
+            ) {
+                AppIcon(
+                    imageVector = AppIcons.Recent,
+                    contentDescription = stringResource(R.string.download_queue),
+                )
+            }
+            if (tasks.size > 1) {
+                AppText(
+                    text = tasks.size.toString(),
+                    modifier = Modifier.align(Alignment.TopEnd)
+                        .background(AppTheme.colors.errorContainer, CircleShape)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    color = AppTheme.colors.onErrorContainer,
+                    style = AppTheme.textStyles.footnote2,
+                )
+            }
+        }
+    }
 
     val selectedTasks = tasks.filter { it.id in selectedIds }
     val hasResumable = selectedTasks.any { it.resumable }
@@ -123,9 +136,8 @@ fun DownloadOverlayRoot(
         show = showQueue,
         title = if (selectedIds.isEmpty()) stringResource(R.string.download_queue)
         else stringResource(R.string.selected_count, selectedIds.size),
-        backdrop = null,
+        backdrop = backdrop,
         handlePanel = true,
-        enableWindowDim = false,
         enablePullUp = false,
         onDismissRequest = {
             if (selectedIds.isNotEmpty()) selectedIds = emptySet() else showQueue = false
@@ -171,8 +183,11 @@ fun DownloadOverlayRoot(
             )
         },
     ) {
+        val bottomInset = WindowInsets.navigationBars.union(WindowInsets.captionBar)
+            .asPaddingValues().calculateBottomPadding()
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = bottomInset + 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(tasks, key = { it.id }) { task ->
@@ -186,47 +201,55 @@ fun DownloadOverlayRoot(
                     thumbnailHeight = task.thumbnailHeight,
                     numPages = task.pages.size,
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MangaListItem(
+                AppSheetCard(
+                    onClick = {
+                        if (selectedIds.isNotEmpty()) {
+                            selectedIds = if (selected) selectedIds - task.id else selectedIds + task.id
+                        }
+                    },
+                    onLongPress = { selectedIds = selectedIds + task.id },
+                ) {
+                    MangaListItemContent(
                         manga = manga,
                         imageUrl = task.thumbnail,
-                        onItemClick = {
-                            if (selectedIds.isNotEmpty()) {
-                                selectedIds = if (selected) selectedIds - task.id else selectedIds + task.id
-                            }
-                        },
-                        onLongClick = { selectedIds = selectedIds + task.id },
                         isSelected = selected,
-                        enableCoverTransition = false,
-                        compactSelectionIndicator = true,
+                        footer = { DownloadProgress(task) },
                     )
-                    val kind = stringResource(when (task.kind) {
-                        DownloadKind.CACHE -> R.string.cache_download
-                        DownloadKind.DOWNLOAD -> R.string.download_pages_zip
-                        DownloadKind.ARCHIVE -> if (task.archiveFormat == "zip") R.string.download_as_zip else R.string.download_as_cbz
-                    })
-                    val status = stringResource(when (task.status) {
-                        DownloadStatus.QUEUED -> R.string.download_queued
-                        DownloadStatus.RUNNING -> R.string.download_running
-                        DownloadStatus.FAILED -> R.string.download_failed_title
-                        DownloadStatus.COMPLETED -> R.string.download_completed
-                        DownloadStatus.CANCELLED -> R.string.download_cancelled
-                    })
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppText("$kind · $status", color = AppTheme.colors.onSurfaceVariantSummary, modifier = Modifier.weight(1f))
-                        if (task.pages.isNotEmpty()) {
-                            AppText(
-                                stringResource(R.string.notification_pages_progress, task.completedPages, task.pages.size),
-                                color = AppTheme.colors.onSurfaceVariantSummary,
-                            )
-                        }
-                    }
-                    if (task.restored && task.resumable) AppText(stringResource(R.string.download_restored))
-                    task.error?.let { AppText(it, color = AppTheme.colors.onSurfaceVariantSummary, maxLines = 2) }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun DownloadProgress(task: DownloadTask) {
+    val kind = stringResource(when (task.kind) {
+        DownloadKind.CACHE -> R.string.cache_download
+        DownloadKind.DOWNLOAD -> R.string.download_pages_zip
+        DownloadKind.ARCHIVE -> if (task.archiveFormat == "zip") R.string.download_as_zip else R.string.download_as_cbz
+    })
+    val dark = AppTheme.isDark
+    val (status, color) = when (task.status) {
+        DownloadStatus.COMPLETED -> R.string.download_completed to if (dark) Color(0xFF65DB99) else Color(0xFF13743F)
+        DownloadStatus.RUNNING -> R.string.download_running to if (dark) Color(0xFFFFD357) else Color(0xFF8A6200)
+        DownloadStatus.FAILED -> R.string.download_failed_title to AppTheme.colors.error
+        DownloadStatus.QUEUED -> R.string.download_queued to AppTheme.colors.onSurfaceVariantSummary
+        DownloadStatus.CANCELLED -> R.string.download_cancelled to AppTheme.colors.onSurfaceVariantSummary
+    }
+    val description = listOfNotNull(kind, stringResource(status), task.error).joinToString(", ")
+    val progress = when {
+        task.kind == DownloadKind.ARCHIVE -> task.archiveFormat.uppercase()
+        task.pages.isEmpty() -> "—"
+        else -> "${task.completedPages}/${task.pages.size}"
+    }
+    AppText(
+        text = progress,
+        modifier = Modifier.semantics { stateDescription = description },
+        color = color,
+        style = AppTheme.textStyles.body1,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+    )
 }
 
 @Composable

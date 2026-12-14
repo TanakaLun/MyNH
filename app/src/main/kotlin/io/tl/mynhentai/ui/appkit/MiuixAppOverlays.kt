@@ -100,6 +100,7 @@ internal fun MiuixAppBottomSheet(
     } else {
         OverlayBottomSheet(
             show = show,
+            dimColor = MiuixTheme.colorScheme.windowDimming.copy(alpha = 0.2f),
             title = title,
             onDismissRequest = onDismissRequest,
             onDismissFinished = onDismissFinished,

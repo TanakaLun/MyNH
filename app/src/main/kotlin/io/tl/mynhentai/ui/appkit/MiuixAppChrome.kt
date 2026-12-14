@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import io.tl.mynhentai.ui.navigation.Routes
+import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -28,6 +30,7 @@ import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
@@ -39,7 +42,25 @@ import top.yukonga.miuix.kmp.icon.glass.FavoriteOutline
 import top.yukonga.miuix.kmp.icon.glass.HomeOutline
 import top.yukonga.miuix.kmp.icon.glass.Report
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
+import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+@Composable
+internal fun MiuixAppFloatingActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    backdrop: LayerBackdrop?,
+    content: @Composable () -> Unit,
+) {
+    val tintedContent: @Composable () -> Unit = {
+        CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onPrimary, content = content)
+    }
+    if (LocalSurfaceEffect.current == SurfaceEffect.GLASS) {
+        GlassFloatingActionButton(onClick = onClick, modifier = modifier, backdrop = backdrop, content = tintedContent)
+    } else {
+        FloatingActionButton(onClick = onClick, modifier = modifier, content = tintedContent)
+    }
+}
 
 /** Top app bar that follows the selected surface effect. */
 @Composable
@@ -62,7 +83,7 @@ internal fun MiuixAppTopBar(
             defaultWindowInsetsPadding = false,
             navigationIcon = navigationIcon,
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     actions()
                 }
             },
