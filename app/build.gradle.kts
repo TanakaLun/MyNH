@@ -164,11 +164,11 @@ dependencies {
     implementation(libs.koin.compose)
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.16")
-    testImplementation("io.mockk:mockk:1.14.7")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("io.mockk:mockk:1.14.13")
     // MockK's transitive Byte Buddy 1.15 cannot instrument Java 25 classes.
-    testImplementation("net.bytebuddy:byte-buddy:1.17.8")
-    testImplementation("net.bytebuddy:byte-buddy-agent:1.17.8")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    testImplementation("net.bytebuddy:byte-buddy:1.18.17")
+    testImplementation("net.bytebuddy:byte-buddy-agent:1.18.17")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("com.squareup.okhttp3:mockwebserver:5.5.1")
 }
